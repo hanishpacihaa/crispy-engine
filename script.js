@@ -19,6 +19,8 @@
   const PREP_MIN = 20;                       // earliest slot from now
   const FREE_ITEM = "buttercreme";           // Buy 3 promo reward
   const PROMO_EVERY = 3;
+  // Google Sheet web app URL (see google-sheet/SETUP.md). Leave empty to switch saving off.
+  const RECORDS_URL = "";
 
   const DRINKS = [
     { id: "buttercreme", name: "Iced Buttercreme Latte", price: 6, img: "assets/img/buttercreme-cup.jpg", signature: true,
@@ -439,8 +441,9 @@
       return `• ${l.qty}x ${nameOf(l)}${extras.length ? ` (+ ${extras.join(", ")})` : ""} — ${rm(unitPrice(l.id, l.addons) * l.qty)}`;
     });
     if (free) lines.push(`• ${free}x ${DRINKS.find((d) => d.id === FREE_ITEM).name} — FREE (Buy 3 promo)`);
+    const orderId = newOrderId();
     const msg = [
-      "Hi CMC! I'd like to order:", "", ...lines, "",
+      `Hi CMC! I'd like to order (${orderId}):`, "", ...lines, "",
       `Drinks: ${rm(sub)}`, `Delivery: ${rm(fee)}`, `*Total: ${rm(total)}*`, "",
       `Order type: ${MODES[mode].label}`,
       `Time: ${day}, ${time}`,
@@ -453,6 +456,13 @@
     ].filter((x) => x !== null).join("\n");
 
     store.set("cmc-details", { name: f.name.value, phone: f.phone.value, address: f.address.value });
+    saveRecord({
+      kind: "order", orderId, name: f.name.value.trim(), phone: f.phone.value.trim(),
+      items: cart.map((l) => ({ name: nameOf(l), qty: l.qty, addons: extrasOf(l, "en"), price: unitPrice(l.id, l.addons) * l.qty })),
+      free, type: MODES[mode].label, address: mode !== "pickup" ? f.address.value.trim() : "",
+      when: `${day}, ${time}`, payment: f.pay.value === "duitnow" ? "DuitNow QR" : "Cash",
+      subtotal: sub, fee, total, notes: f.notes.value.trim(), lang,
+    });
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     toast(t("sent"));
   });
@@ -479,6 +489,14 @@
         "", f.message.value.trim(),
       ].filter((x) => x !== null).join("\n");
     };
+    const record = () => {
+      const f = fb.elements;
+      return {
+        kind: "feedback",
+        type: { compliment: "Compliment", suggestion: "Suggestion", problem: "Problem with an order", other: "Other" }[f.type.value],
+        rating: f.rating.value || "", message: f.message.value.trim(), name: f.fbname.value.trim(), contact: f.fbcontact.value.trim(),
+      };
+    };
     const valid = () => {
       const m = fb.elements.message;
       if (m.value.trim()) { $("#fb-error").textContent = ""; m.classList.remove("invalid"); return true; }
@@ -487,16 +505,30 @@
     fb.addEventListener("submit", (e) => {
       e.preventDefault();
       if (!valid()) return;
+      saveRecord(record());
       window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(build())}`, "_blank", "noopener");
       toast(t("fb.sent"));
     });
     $("#fb-email").addEventListener("click", (e) => {
       e.preventDefault();
       if (!valid()) return;
+      saveRecord(record());
       location.href = `mailto:${EMAIL}?subject=${encodeURIComponent("CMC feedback")}&body=${encodeURIComponent(build())}`;
     });
     fb.addEventListener("input", (e) => { if (e.target.name === "message" && e.target.classList.contains("invalid")) valid(); });
   }
+
+  /* ---------- Customer records (Google Sheet) ---------- */
+  // Sends a copy to the CMC Google Sheet. It never blocks or delays WhatsApp.
+  function saveRecord(data) {
+    if (!RECORDS_URL) return;
+    const body = JSON.stringify(data);
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(RECORDS_URL, new Blob([body], { type: "text/plain;charset=utf-8" }))) return;
+    } catch (e) { /* fall through */ }
+    fetch(RECORDS_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body }).catch(() => {});
+  }
+  const newOrderId = () => "CMC-" + Date.now().toString(36).toUpperCase().slice(-6);
 
   /* ---------- Toast ---------- */
   let toastTimer;

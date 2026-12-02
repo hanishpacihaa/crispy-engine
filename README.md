@@ -29,6 +29,10 @@ Plain HTML, CSS and JavaScript: no build step and no server. It can be hosted fr
 
 The header, footer, cart and checkout are added to every page by `script.js`. All text in both languages is in `i18n.js`. Each text element in the HTML has a `data-i18n` key that matches an entry in that file.
 
+## Customer records (Google Sheet)
+
+Orders and feedback are also saved to a private Google Sheet with three tabs: Orders, Customers and Feedback. The script is in `google-sheet/Code.gs`, and the one-time setup steps are in `google-sheet/SETUP.md`. Saving switches on once the Sheet's web app URL is set in `RECORDS_URL` at the top of `script.js`.
+
 ## Homepage story animation
 
 The top of the page is a scroll-controlled story in three scenes, built with GSAP ScrollTrigger (saved in `assets/vendor/`, so no outside server is needed):
