@@ -576,3 +576,57 @@ html[lang="en"] [data-only="ar"], html[lang="ar"] [data-only="en"] { display: no
 [dir="rtl"] #item-title, [dir="rtl"] .cart-line h3 { text-align: right; }
 [dir="rtl"] .s2-steps li::before { font-family: "Bricolage Grotesque", sans-serif; }
 [dir="rtl"] .steps li::before { font-family: "Bricolage Grotesque", sans-serif; }
+
+/* =========================================================
+   ORDERS ON THE WEBSITE: confirmation, receipt upload, tracking
+   ========================================================= */
+.proof-field { margin-top: 14px; text-align: start; }
+.proof-field input[type="file"] { padding: 10px; background: #fff; }
+.proof-field small { color: var(--muted); font-weight: 400; }
+.order-done, .fb-done { text-align: center; display: grid; gap: 12px; justify-items: center; padding: 24px 0; }
+.order-done:focus, .fb-done:focus { outline: none; }
+.done-check { width: 64px; height: 64px; border-radius: 50%; background: var(--forest); color: var(--cream); display: grid; place-items: center; font-size: 2rem; font-weight: 800; }
+.order-done h3, .fb-done h2 { color: var(--forest); margin: 4px 0 0; font-size: 1.6rem; }
+.order-done p, .fb-done p { color: var(--muted); margin: 0; max-width: 36ch; }
+.done-code { font-family: "Bricolage Grotesque", sans-serif; font-size: 2rem; font-weight: 800; color: var(--forest) !important; background: var(--foam); padding: 8px 18px; border-radius: var(--r-md); letter-spacing: .04em !important; }
+.order-done .btn-ghost svg { width: 18px; height: 18px; fill: currentColor; }
+.link-btn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+.fb-done { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 40px 24px; max-width: 720px; }
+
+.track { padding: 0 0 clamp(72px, 9vw, 120px); }
+.track-off { background: var(--foam); padding: 18px 20px; border-radius: var(--r-md); max-width: 640px; }
+.track-form { display: grid; grid-template-columns: 1fr 200px auto; gap: 12px; align-items: end; max-width: 760px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; }
+.track-form .form-error { grid-column: 1 / -1; margin: 0; }
+.recent-orders { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.recent-title { color: var(--muted); font-size: .92rem; }
+.chip-btn { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 .9rem "Bricolage Grotesque", sans-serif; cursor: pointer; color: var(--forest); }
+.track-result { margin-top: 26px; max-width: 760px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: clamp(20px, 4vw, 32px); display: grid; gap: 16px; }
+.tr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tr-label { margin: 0; color: var(--muted); font-size: .9rem; }
+.tr-code { margin: 0; font-family: "Bricolage Grotesque", sans-serif; font-size: 1.8rem; font-weight: 800; color: var(--forest); }
+.tr-badge { padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: .92rem; }
+.st-new.tr-badge { background: #FEF7E0; color: #B06000; } .st-confirmed.tr-badge { background: #E8F0FE; color: #1967D2; } .st-ready.tr-badge { background: #F3E8FD; color: #7B3FCB; } .st-done.tr-badge { background: #E6F4EA; color: #137333; } .st-cancelled.tr-badge { background: #FCE8E6; color: #C5221F; }
+.tr-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); counter-reset: tr; }
+.tr-steps li { position: relative; text-align: center; padding-top: 34px; font-size: .9rem; color: var(--muted); counter-increment: tr; }
+.tr-steps li::before { content: counter(tr); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 26px; height: 26px; border-radius: 50%; background: var(--line); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .85rem; z-index: 1; font-family: "Bricolage Grotesque", sans-serif; }
+.tr-steps li::after { content: ""; position: absolute; top: 12px; inset-inline-start: calc(50% + 13px); width: calc(100% - 26px); height: 3px; background: var(--line); }
+.tr-steps li:last-child::after { display: none; }
+.tr-steps li.on { color: var(--forest); font-weight: 700; }
+.tr-steps li.on::before { background: var(--forest); content: "✓"; }
+.tr-steps li.now::before { content: counter(tr); box-shadow: 0 0 0 5px rgba(46,74,49,.18); }
+.tr-steps li.on:not(.now)::after { background: var(--forest); }
+.tr-msg { margin: 0; font-weight: 600; font-size: 1.05rem; }
+.tr-items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.tr-items li { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tr-items small { color: var(--muted); flex-basis: 100%; order: 3; }
+.tr-proof { background: var(--foam); border-radius: var(--r-md); padding: 18px; display: grid; gap: 10px; }
+.tr-proof h3 { margin: 0; color: var(--forest); }
+.tr-proof p { margin: 0; color: var(--muted); }
+.tr-proof .btn { justify-self: start; }
+.tr-proof-ok { margin: 0; color: #137333; font-weight: 600; }
+.tr-updated { margin: 0; color: var(--muted); font-size: .85rem; }
+@media (max-width: 700px) {
+  .track-form { grid-template-columns: 1fr; }
+  .tr-steps li { font-size: .78rem; }
+}
+.done-total { margin: 0; font-size: 1.1rem; color: var(--ink) !important; }

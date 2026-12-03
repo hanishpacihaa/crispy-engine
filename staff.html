@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Staff dashboard | Coffee Make Cozy</title>
+  <meta name="theme-color" content="#2E4A31">
+  <link rel="icon" href="assets/img/mark-green.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=202612031658">
+  <link rel="stylesheet" href="staff.css?v=202612031658">
+</head>
+<body class="staff">
+  <header class="st-top">
+    <div class="st-wrap st-top-inner">
+      <a href="index.html" class="st-brand"><img src="assets/img/mark-cream.png" alt="Coffee Make Cozy" width="96" height="42"><span>Staff</span></a>
+      <div class="st-user" id="st-user" hidden>
+        <span id="st-email"></span>
+        <button type="button" class="st-link" id="st-signout">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="st-wrap">
+    <!-- Not set up yet -->
+    <section class="st-card st-center" id="v-off" hidden>
+      <h1>Dashboard not connected yet</h1>
+      <p>Add the Supabase details to <code>config.js</code> to switch on orders, payment proofs and feedback. The steps are in <code>supabase/SETUP.md</code>.</p>
+    </section>
+
+    <!-- Sign in -->
+    <section class="st-card st-center" id="v-login" hidden>
+      <h1>Staff sign in</h1>
+      <form id="login-form" class="st-form" novalidate>
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        <p class="form-error" id="login-error" role="alert"></p>
+        <button type="button" class="st-link" id="forgot">Forgot password?</button>
+      </form>
+    </section>
+
+    <!-- Set a new password (from the email link) -->
+    <section class="st-card st-center" id="v-reset" hidden>
+      <h1>Set a new password</h1>
+      <form id="reset-form" class="st-form" novalidate>
+        <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button type="submit" class="btn btn-primary btn-block">Save password</button>
+        <p class="form-error" id="reset-error" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- Signed in but not on the team list -->
+    <section class="st-card st-center" id="v-denied" hidden>
+      <h1>No access</h1>
+      <p>This account isn't on the CMC team list. Ask the owner to add your email in Supabase (see <code>supabase/SETUP.md</code>).</p>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="v-app" hidden>
+      <div class="st-stats" id="st-stats"></div>
+      <nav class="st-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="orders" aria-selected="true">Orders <span class="st-count" id="c-new"></span></button>
+        <button type="button" role="tab" data-tab="customers" aria-selected="false">Customers</button>
+        <button type="button" role="tab" data-tab="feedback" aria-selected="false">Feedback <span class="st-count" id="c-fb"></span></button>
+      </nav>
+
+      <div class="st-panel" id="p-orders">
+        <div class="st-filters">
+          <div class="st-chips" id="f-status">
+            <button type="button" data-v="active" aria-pressed="true">Active</button>
+            <button type="button" data-v="new" aria-pressed="false">New</button>
+            <button type="button" data-v="confirmed" aria-pressed="false">Confirmed</button>
+            <button type="button" data-v="ready" aria-pressed="false">Ready</button>
+            <button type="button" data-v="done" aria-pressed="false">Done</button>
+            <button type="button" data-v="cancelled" aria-pressed="false">Cancelled</button>
+            <button type="button" data-v="all" aria-pressed="false">All</button>
+          </div>
+          <select id="f-range" aria-label="Date range">
+            <option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all" selected>All time</option>
+          </select>
+          <input id="f-search" type="search" placeholder="Search name, phone or order number" aria-label="Search orders">
+          <button type="button" class="btn btn-ghost st-small" id="export-orders">Export orders (CSV)</button>
+        </div>
+        <div class="st-list" id="orders-list"></div>
+      </div>
+
+      <div class="st-panel" id="p-customers" hidden>
+        <div class="st-filters">
+          <input id="c-search" type="search" placeholder="Search name or phone" aria-label="Search customers">
+          <button type="button" class="btn btn-ghost st-small" id="export-customers">Export customers (CSV)</button>
+        </div>
+        <div class="st-table-wrap"><table class="st-table" id="customers-table"></table></div>
+      </div>
+
+      <div class="st-panel" id="p-feedback" hidden>
+        <div class="st-filters">
+          <div class="st-chips" id="fb-filter">
+            <button type="button" data-v="open" aria-pressed="true">Needs follow-up</button>
+            <button type="button" data-v="all" aria-pressed="false">All</button>
+          </div>
+          <button type="button" class="btn btn-ghost st-small" id="export-feedback">Export feedback (CSV)</button>
+        </div>
+        <div class="st-list" id="feedback-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="st-modal" id="proof-modal">
+    <div class="st-modal-body">
+      <button type="button" class="icon-btn" data-close aria-label="Close">×</button>
+      <img id="proof-img" alt="Payment screenshot">
+      <a id="proof-open" href="#" target="_blank" rel="noopener" class="st-link">Open full size</a>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js?v=202612031658"></script>
+  <script src="backend.js?v=202612031658"></script>
+  <script src="staff.js?v=202612031658"></script>
+</body>
+</html>

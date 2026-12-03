@@ -29,7 +29,16 @@ Plain HTML, CSS and JavaScript: no build step and no server. It can be hosted fr
 
 The header, footer, cart and checkout are added to every page by `script.js`. All text in both languages is in `i18n.js`. Each text element in the HTML has a `data-i18n` key that matches an entry in that file.
 
-## Customer records (Google Sheet)
+## Website orders and staff dashboard (Supabase)
+
+Once `config.js` has the Supabase details, orders, DuitNow receipt photos and feedback are saved in a database instead of going through WhatsApp:
+
+- **Customers:** after ordering they get an order number, and can track it at `track.html`.
+- **Staff:** the team signs in at `staff.html` to manage orders, check receipts, see customer history and feedback, and export to CSV.
+- **Setup:** `supabase/setup.sql` creates the database and its security rules. The steps are in `supabase/SETUP.md`.
+- **Before setup:** while `config.js` is empty, the site falls back to sending orders on WhatsApp.
+
+## Customer records (Google Sheet, on hold)
 
 Orders and feedback are also saved to a private Google Sheet with three tabs: Orders, Customers and Feedback. The script is in `google-sheet/Code.gs`, and the one-time setup steps are in `google-sheet/SETUP.md`. Saving switches on once the Sheet's web app URL is set in `RECORDS_URL` at the top of `script.js`.
 

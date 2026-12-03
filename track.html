@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track your order | Coffee Make Cozy</title>
+  <meta name="description" content="Check the status of your Coffee Make Cozy order with your order number.">
+  <meta name="theme-color" content="#2E4A31">
+  <meta property="og:title" content="Track your order | Coffee Make Cozy">
+  <meta property="og:description" content="Check the status of your Coffee Make Cozy order with your order number.">
+  <meta property="og:image" content="assets/img/beans-falling-dark.jpg">
+  <link rel="icon" href="assets/img/mark-green.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=202612031658">
+  <script>
+    document.documentElement.classList.replace("no-js", "js");
+    try { if (JSON.parse(localStorage.getItem("cmc-lang")) === "ar") { document.documentElement.lang = "ar"; document.documentElement.dir = "rtl"; } } catch (e) {}
+  </script>
+</head>
+<body data-page="track" data-title="title.track">
+  <div id="site-top"></div>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="scene-tag"><span data-i18n="tr.tag">Your order</span></p>
+        <h1 class="page-title" data-i18n="tr.title">Track your order</h1>
+        <p class="page-sub" data-i18n="tr.sub">Enter your order number and the last 4 digits of your phone number.</p>
+      </div>
+    </section>
+    <section class="track">
+      <div class="wrap">
+        <p class="track-off" id="track-off" hidden data-i18n="tr.off">Order tracking is coming soon. For now, message us on WhatsApp to check your order.</p>
+        <form class="track-form" id="track-form" novalidate>
+          <label><span data-i18n="tr.code">Order number</span><input name="code" required dir="ltr" autocomplete="off" placeholder="CMC-XXXXXX" maxlength="12"></label>
+          <label><span data-i18n="tr.last4">Last 4 digits of your phone</span><input name="last4" required dir="ltr" inputmode="numeric" maxlength="4" placeholder="1234"></label>
+          <button type="submit" class="btn btn-primary" data-i18n="tr.check">Check status</button>
+          <p class="form-error" id="track-error" role="alert"></p>
+        </form>
+        <ul class="recent-orders" id="recent-orders" hidden></ul>
+
+        <article class="track-result" id="track-result" hidden aria-live="polite">
+          <header class="tr-head">
+            <div><p class="tr-label" data-i18n="tr.code">Order number</p><p class="tr-code" dir="ltr" id="tr-code"></p></div>
+            <span class="tr-badge" id="tr-badge"></span>
+          </header>
+          <ol class="tr-steps" id="tr-steps">
+            <li data-s="new"><span data-i18n="st.new">Received</span></li>
+            <li data-s="confirmed"><span data-i18n="st.confirmed">Confirmed</span></li>
+            <li data-s="ready"><span data-i18n="st.ready">Ready</span></li>
+            <li data-s="done"><span data-i18n="st.done">Completed</span></li>
+          </ol>
+          <p class="tr-msg" id="tr-msg"></p>
+          <ul class="tr-items" id="tr-items"></ul>
+          <dl class="totals" id="tr-totals"></dl>
+          <div class="tr-proof" id="tr-proof" hidden>
+            <h3 data-i18n="tr.proofTitle">Payment screenshot</h3>
+            <p data-i18n="tr.proofBody">Paid by DuitNow? Upload your receipt so we can match your payment.</p>
+            <input type="file" id="tr-file" accept="image/jpeg,image/png,image/webp,image/heic">
+            <button type="button" class="btn btn-primary" id="tr-upload" data-i18n="tr.upload">Upload receipt</button>
+            <p class="form-error" id="tr-proof-error" role="alert"></p>
+          </div>
+          <p class="tr-proof-ok" id="tr-proof-ok" hidden data-i18n="tr.proofOk">Payment screenshot received. Thank you!</p>
+          <p class="tr-updated" id="tr-updated"></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-bottom"></div>
+
+  <script src="config.js?v=202612031658"></script>
+  <script src="backend.js?v=202612031658"></script>
+  <script src="i18n.js?v=202612031658"></script>
+  <script src="script.js?v=202612031658"></script>
+</body>
+</html>

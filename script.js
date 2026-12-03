@@ -48,6 +48,8 @@
   };
 
   const T = window.CMC_I18N;
+  const B = window.CMC_BACKEND || { enabled: false };
+  const DB = B.enabled;   // true once config.js has the Supabase details
   const LANGS = ["en", "ar"];
 
   /* ---------- Helpers ---------- */
@@ -149,6 +151,7 @@
             <li><a href="feedback.html" class="footer-strong" data-i18n="footer.feedback">Feedback form</a></li>
             <li><a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener" data-i18n="footer.wa">WhatsApp us</a></li>
             <li><a href="mailto:${EMAIL}" data-i18n="footer.email">Email us</a></li>
+            <li><a href="track.html" data-i18n="footer.track">Track your order</a></li>
             <li><a href="privacy.html" data-i18n="footer.privacy">Privacy policy</a></li>
           </ul>
         </div>
@@ -228,8 +231,11 @@
         <div class="pay-box" id="duitnow-box" hidden>
           <img class="qr" id="duitnow-qr" src="assets/img/duitnow-qr.png" alt="Coffee Make Cozy DuitNow QR code" width="220" height="220" loading="lazy">
           <a class="qr-save" id="duitnow-save" href="assets/img/duitnow-qr.png" download="CMC-DuitNow-QR.png" data-i18n="co.qrSave">Save QR to your phone</a>
-          <p data-i18n="co.duitnowNote">Pay the total after we confirm your order on WhatsApp.</p>
+          <p data-i18n="${DB ? "co.duitnowNoteDb" : "co.duitnowNote"}">Pay the total after we confirm your order on WhatsApp.</p>
           <p class="qr-missing" id="duitnow-missing" hidden data-i18n="co.duitnowMissing">We'll send our DuitNow QR on WhatsApp.</p>
+          ${DB ? `<label class="proof-field"><span data-i18n="co.proof">Payment screenshot (optional)</span>
+            <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,image/heic">
+            <small data-i18n="co.proofHint">Paid already? Upload your receipt. You can also upload it later on the order tracking page.</small></label>` : ""}
         </div>
         <dl class="totals">
           <div><dt data-i18n="co.subtotal">Drinks</dt><dd id="t-sub">RM0</dd></div>
@@ -237,9 +243,22 @@
           <div class="grand"><dt data-i18n="co.total">Total</dt><dd id="t-total">RM0</dd></div>
         </dl>
         <p class="form-error" id="form-error" role="alert"></p>
-        <button type="submit" class="btn btn-wa btn-block">${ICON.whatsapp}<span data-i18n="co.send">Send order on WhatsApp</span></button>
-        <p class="send-note"><span data-i18n="co.sendNote">Your order isn't confirmed until we reply on WhatsApp.</span> <span data-i18n="co.langNote"></span></p>
+        ${DB
+          ? `<button type="submit" class="btn btn-primary btn-block" id="co-submit"><span data-i18n="co.place">Place order</span></button>
+        <p class="send-note" data-i18n="co.placeNote">We'll confirm your order shortly. You'll get an order number to track it.</p>`
+          : `<button type="submit" class="btn btn-wa btn-block" id="co-submit">${ICON.whatsapp}<span data-i18n="co.send">Send order on WhatsApp</span></button>
+        <p class="send-note"><span data-i18n="co.sendNote">Your order isn't confirmed until we reply on WhatsApp.</span> <span data-i18n="co.langNote"></span></p>`}
       </form>
+      <div id="order-done" class="order-done" hidden>
+        <div class="done-check" aria-hidden="true">✓</div>
+        <h3 data-i18n="done.title">Order received!</h3>
+        <p data-i18n="done.body">Thank you. We'll confirm it shortly. Keep your order number to check its status.</p>
+        <p class="done-code" dir="ltr" id="done-code">CMC-000000</p>
+        <p class="done-total"><span data-i18n="co.total">Total</span>: <b id="done-total" dir="ltr"></b></p>
+        <a class="btn btn-primary btn-block" id="done-track" href="track.html" data-i18n="done.track">Track my order</a>
+        <a class="btn btn-ghost btn-block" id="done-wa" href="#" target="_blank" rel="noopener">${ICON.whatsapp}<span data-i18n="done.wa">Message us on WhatsApp (optional)</span></a>
+        <button type="button" class="link-btn" data-close data-i18n="done.close">Close</button>
+      </div>
     </div>
   </dialog>
 
@@ -254,7 +273,7 @@
     root.dir = lang === "ar" ? "rtl" : "ltr";
     const titleKey = document.body.dataset.title;
     if (titleKey) document.title = t(titleKey);
-    $$("[data-i18n]").forEach((el) => { const v = t(el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
+    $$("[data-i18n]").forEach((el) => { const v = t(DB && el.dataset.i18nDb ? el.dataset.i18nDb : el.dataset.i18n); if (typeof v === "string") el.textContent = v; });
     $$("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     $$("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     $$(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
@@ -355,8 +374,9 @@
     $("#fab").hidden = count === 0;
     document.body.classList.toggle("has-fab", count > 0);
     $("#fab-total").textContent = rm(total);
-    $("#cart-empty").hidden = count > 0;
-    $("#checkout").hidden = count === 0;
+    const done = !$("#order-done").hidden;
+    $("#cart-empty").hidden = count > 0 || done;
+    $("#checkout").hidden = count === 0 || done;
     const freeName = DRINKS.find((d) => d.id === FREE_ITEM).name;
     $("#cart-lines").innerHTML = cart.map((l, i) => {
       const extras = extrasOf(l, lang);
@@ -433,6 +453,7 @@
     if (mode !== "pickup" && !f.address.value.trim()) return fail(f.address, t("errAddress"));
     if (!f.time.value) return fail(f.time, t("errTime"));
     err.textContent = "";
+    if (DB) return placeOnSite(f, mode, fail);
 
     const day = f.day.value === "today" ? "Today" : "Tomorrow";
     const time = f.time.value === "asap" ? "As soon as possible" : fmtTime(+f.time.value, "en");
@@ -466,6 +487,45 @@
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     toast(t("sent"));
   });
+
+  /* ---------- Orders saved on the website (Supabase) ---------- */
+  async function placeOnSite(f, mode, fail) {
+    const btn = $("#co-submit"), label = btn.querySelector("span");
+    btn.disabled = true; label.textContent = t("co.placing");
+    try {
+      const file = f.proof && f.pay.value === "duitnow" ? f.proof.files[0] : null;
+      const proofPath = file ? await B.uploadProof(file) : null;
+      const day = f.day.value === "today" ? "Today" : "Tomorrow";
+      const time = f.time.value === "asap" ? "As soon as possible" : fmtTime(+f.time.value, "en");
+      const res = await B.placeOrder({
+        name: f.name.value.trim(), phone: f.phone.value.trim(), mode,
+        address: mode !== "pickup" ? f.address.value.trim() : "", pickup_time: `${day}, ${time}`,
+        payment: f.pay.value, notes: f.notes.value.trim(), lang, proof_path: proofPath,
+        items: cart.map((l) => ({ id: l.id, qty: l.qty, addons: l.addons })),
+      });
+      const last4 = f.phone.value.replace(/\D/g, "").slice(-4);
+      const mine = store.get("cmc-orders", []);
+      mine.unshift({ code: res.code, last4, at: Date.now() });
+      store.set("cmc-orders", mine.slice(0, 10));
+      store.set("cmc-details", { name: f.name.value, phone: f.phone.value, address: f.address.value });
+      cart = []; save(); renderCart();
+      showDone(res.code, last4, res.total);
+    } catch (e2) {
+      fail(null, t(e2.key || B.errKey(e2)));
+    } finally {
+      btn.disabled = false; label.textContent = t("co.place");
+    }
+  }
+  function showDone(code, last4, total) {
+    $("#checkout").hidden = true; $("#cart-empty").hidden = true;
+    $("#done-code").textContent = code;
+    $("#done-total").textContent = rm(Number(total));
+    $("#done-track").href = `track.html?code=${encodeURIComponent(code)}&p=${encodeURIComponent(last4)}`;
+    $("#done-wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi CMC! I just placed order ${code} on the website.`)}`;
+    $("#order-done").hidden = false;
+    $("#order-done").focus?.();
+  }
+  drawer.addEventListener("close", () => { if (!$("#order-done").hidden) { $("#order-done").hidden = true; renderCart(); } });
 
   const saved = store.get("cmc-details", null);
   if (saved) { form.elements.name.value = saved.name || ""; form.elements.phone.value = saved.phone || ""; form.elements.address.value = saved.address || ""; }
@@ -502,9 +562,29 @@
       if (m.value.trim()) { $("#fb-error").textContent = ""; m.classList.remove("invalid"); return true; }
       m.classList.add("invalid"); m.focus(); $("#fb-error").textContent = t("fb.err"); return false;
     };
-    fb.addEventListener("submit", (e) => {
+    if (DB) {
+      const sendBtn = fb.querySelector('button[type="submit"]');
+      sendBtn.classList.replace("btn-wa", "btn-primary");
+      sendBtn.innerHTML = `<span data-i18n="fb.sendDb">${esc(t("fb.sendDb"))}</span>`;
+      $("#fb-email").hidden = true;
+      const note = fb.querySelector(".send-note"); if (note) note.dataset.i18n = "fb.noteDb", note.textContent = t("fb.noteDb");
+    }
+    fb.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!valid()) return;
+      if (DB) {
+        const f = fb.elements, btn = fb.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        try {
+          await B.sendFeedback({
+            type: f.type.value, rating: f.rating.value ? Number(f.rating.value) : null, message: f.message.value.trim().slice(0, 2000),
+            name: f.fbname.value.trim().slice(0, 80) || null, contact: f.fbcontact.value.trim().slice(0, 120) || null, lang,
+          });
+          fb.hidden = true; $("#fb-done").hidden = false; $("#fb-done").focus();
+        } catch (e2) { $("#fb-error").textContent = t(B.errKey(e2)); }
+        finally { btn.disabled = false; }
+        return;
+      }
       saveRecord(record());
       window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(build())}`, "_blank", "noopener");
       toast(t("fb.sent"));
@@ -516,6 +596,72 @@
       location.href = `mailto:${EMAIL}?subject=${encodeURIComponent("CMC feedback")}&body=${encodeURIComponent(build())}`;
     });
     fb.addEventListener("input", (e) => { if (e.target.name === "message" && e.target.classList.contains("invalid")) valid(); });
+  }
+
+  /* ---------- Track page ---------- */
+  const tf = $("#track-form");
+  if (tf) {
+    const ORDER = ["new", "confirmed", "ready", "done"];
+    let last = null, query = null, timer = null;
+    const recent = $("#recent-orders");
+    if (!DB) { $("#track-off").hidden = false; tf.hidden = true; }
+    const showRecent = () => {
+      const mine = store.get("cmc-orders", []);
+      recent.hidden = !mine.length || !DB;
+      recent.innerHTML = mine.length ? `<li class="recent-title">${esc(t("tr.recent"))}</li>` + mine.slice(0, 5).map((o) =>
+        `<li><button type="button" class="chip-btn" data-code="${esc(o.code)}" data-p="${esc(o.last4)}" dir="ltr">${esc(o.code)}</button></li>`).join("") : "";
+    };
+    recent.addEventListener("click", (e) => { const b = e.target.closest("[data-code]"); if (b) { tf.elements.code.value = b.dataset.code; tf.elements.last4.value = b.dataset.p; check(); } });
+
+    function render() {
+      const r = last; if (!r) return;
+      $("#track-result").hidden = false;
+      $("#tr-code").textContent = r.code;
+      const badge = $("#tr-badge"); badge.textContent = t("st." + r.status); badge.className = "tr-badge st-" + r.status;
+      const idx = ORDER.indexOf(r.status);
+      $$("#tr-steps li").forEach((li, i) => { li.classList.toggle("on", r.status !== "cancelled" && i <= idx); li.classList.toggle("now", i === idx); });
+      $("#tr-steps").hidden = r.status === "cancelled";
+      $("#tr-msg").textContent = t("trmsg." + r.status + (r.status === "ready" && r.mode !== "pickup" ? "Delivery" : ""));
+      $("#tr-items").innerHTML = (r.items || []).map((i) => `<li><span dir="ltr">${i.qty}× ${esc(i.name)}</span>${i.addons && i.addons.length ? `<small dir="ltr"> + ${esc(i.addons.join(", "))}</small>` : ""}<b>${i.free ? esc(t("freeTag")) : rm(Number(i.line_total))}</b></li>`).join("");
+      $("#tr-totals").innerHTML = `<div><dt>${esc(t("co.subtotal"))}</dt><dd>${rm(Number(r.subtotal))}</dd></div><div><dt>${esc(t("co.fee"))}</dt><dd>${rm(Number(r.fee))}</dd></div><div class="grand"><dt>${esc(t("co.total"))}</dt><dd>${rm(Number(r.total))}</dd></div>`;
+      const needsProof = r.payment === "duitnow" && !r.has_proof && r.status !== "cancelled";
+      $("#tr-proof").hidden = !needsProof;
+      $("#tr-proof-ok").hidden = !(r.payment === "duitnow" && r.has_proof);
+      const when = new Date(r.updated_at || r.created_at);
+      $("#tr-updated").textContent = t("tr.updated") + " " + when.toLocaleTimeString(lang === "ar" ? "ar" : "en-MY", { hour: "numeric", minute: "2-digit" });
+    }
+    async function check() {
+      const code = tf.elements.code.value.trim().toUpperCase(), last4 = tf.elements.last4.value.replace(/\D/g, "");
+      const err = $("#track-error"); err.textContent = "";
+      if (!/^CMC-[A-Z0-9]{6}$/.test(code) || last4.length !== 4) { err.textContent = t("tr.errInput"); return; }
+      query = { code, last4 };
+      try {
+        const r = await B.trackOrder(code, last4);
+        if (!r) { last = null; $("#track-result").hidden = true; err.textContent = t("tr.notFound"); return; }
+        last = r; render();
+        clearInterval(timer);
+        if (!["done", "cancelled"].includes(r.status)) timer = setInterval(() => refresh(), 30000);
+      } catch (e2) { err.textContent = t(B.errKey(e2)); }
+    }
+    async function refresh() { if (!query || document.hidden) return; try { const r = await B.trackOrder(query.code, query.last4); if (r) { last = r; render(); } } catch { /* try again later */ } }
+    tf.addEventListener("submit", (e) => { e.preventDefault(); check(); });
+    $("#tr-upload").addEventListener("click", async () => {
+      const file = $("#tr-file").files[0], perr = $("#tr-proof-error"); perr.textContent = "";
+      if (!file) { perr.textContent = t("tr.pickFile"); return; }
+      const btn = $("#tr-upload"); btn.disabled = true;
+      try {
+        const path = await B.uploadProof(file);
+        const ok = await B.attachProof(query.code, query.last4, path);
+        if (!ok) throw new Error("not attached");
+        await refresh(); toast(t("tr.proofOk"));
+      } catch (e2) { perr.textContent = t(e2.key || B.errKey(e2)); }
+      finally { btn.disabled = false; }
+    });
+    document.addEventListener("cmc:lang", () => { render(); showRecent(); });
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("code")) { tf.elements.code.value = qs.get("code"); tf.elements.last4.value = qs.get("p") || ""; history.replaceState(null, "", "track.html"); }
+    showRecent();
+    if (DB && tf.elements.code.value && tf.elements.last4.value) check();
   }
 
   /* ---------- Customer records (Google Sheet) ---------- */
