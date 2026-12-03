@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Copy database setup | CMC</title>
+  <style>
+    body { margin: 0; font: 18px/1.5 system-ui, -apple-system, sans-serif; background: #FBF6EC; color: #23201C; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
+    h1 { color: #2E4A31; font-size: 1.6rem; margin: 0 0 8px; }
+    button { width: 100%; font: 700 1.2rem system-ui, sans-serif; padding: 20px; border: 0; border-radius: 999px; background: #2E4A31; color: #FBF6EC; cursor: pointer; margin: 18px 0 10px; }
+    button:disabled { opacity: .5; }
+    #msg { font-weight: 700; min-height: 1.5em; color: #137333; }
+    #msg.bad { color: #B3412B; }
+    textarea { width: 100%; height: 220px; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid #E2D6C1; border-radius: 10px; padding: 10px; box-sizing: border-box; }
+    small { color: #6B6358; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>CMC database setup</h1>
+    <p>Tap the button to copy the setup code, then go back to the Supabase SQL Editor and paste it into an <b>empty</b> query.</p>
+    <button id="copy" disabled>Loading…</button>
+    <p id="msg" role="status"></p>
+    <small>If the button doesn't work: tap inside the box, Select All, then Copy.</small>
+    <textarea id="sql" readonly></textarea>
+  </main>
+  <script>
+    const btn = document.getElementById("copy"), box = document.getElementById("sql"), msg = document.getElementById("msg");
+    fetch("setup.sql?v=" + Date.now()).then((r) => r.text()).then((t) => {
+      box.value = t; btn.disabled = false;
+      btn.textContent = "Copy setup code (" + t.trim().split("\n").length + " lines)";
+    }).catch(() => { msg.textContent = "Couldn't load the code. Refresh the page."; msg.className = "bad"; });
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(box.value); }
+      catch { box.focus(); box.select(); document.execCommand("copy"); }
+      msg.className = ""; msg.textContent = "✓ Copied! Now paste it into the Supabase SQL Editor.";
+    });
+  </script>
+</body>
+</html>
