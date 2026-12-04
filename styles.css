@@ -675,3 +675,19 @@ html[lang="en"] [data-only="ar"], html[lang="ar"] [data-only="en"] { display: no
   .mood-chip { padding: 10px 14px; font-size: .95rem; }
 }
 @media (prefers-reduced-motion: reduce) { .mood-result.pop { animation: none; } }
+
+/* Music card */
+.music-card { width: 100%; background: var(--foam); border-radius: var(--r-md); padding: 16px; display: grid; gap: 12px; text-align: start; margin-top: 4px; }
+.music-card:empty { display: none; }
+.music-head { display: flex; gap: 12px; align-items: flex-start; }
+.music-icon { font-size: 1.6rem; line-height: 1; }
+.music-head h4 { margin: 0 0 2px; font-family: var(--display); font-size: 1.05rem; color: var(--forest); }
+.music-head p { margin: 0; color: var(--muted); font-size: .9rem; max-width: none; }
+.music-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.music-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 12px; border-radius: 999px; font-weight: 700; font-size: .95rem; text-decoration: none; color: #fff; }
+.music-btn svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.music-btn.spotify { background: #1DB954; color: #08240f; }
+.music-btn.spotify:hover { background: #1ed760; }
+.music-btn.youtube { background: #FF0033; }
+.music-btn.youtube:hover { background: #e0002d; }
+.track-result .music-card { margin-top: 6px; }

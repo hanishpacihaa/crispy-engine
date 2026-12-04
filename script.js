@@ -21,6 +21,17 @@
   const SLOT_STEP = 30;                      // minutes between time slots
   const PREP_MIN = 20;                       // earliest slot from now
   const FREE_ITEM = "buttercreme";           // Buy 3 promo reward
+  // Music to enjoy with your coffee (shown after ordering). Swap these for your own playlists any time.
+  const PLAYLISTS = {
+    en: { // Indonesian / Malay acoustic café songs
+      spotify: "https://open.spotify.com/playlist/292W0wyPIZ8KYpHHMZZXsU",
+      youtube: "https://www.youtube.com/results?search_query=lagu+akustik+cafe+santai+indonesia&sp=EgIQAw%253D%253D",
+    },
+    ar: { // Arabic café classics: Fairuz, Umm Kulthum
+      spotify: "https://open.spotify.com/playlist/0yChWPdfabtege5yaF7vmC",
+      youtube: "https://www.youtube.com/playlist?list=PLSdon9XRbJUnXxCC6D2uaBTPE9FsUoC9r",
+    },
+  };
   const PROMO_EVERY = 3;
   // Google Sheet web app URL (see google-sheet/SETUP.md). Leave empty to switch saving off.
   const RECORDS_URL = "";
@@ -93,6 +104,8 @@
     tiktok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2c.4 2.3 1.9 3.9 4.4 4.1v3.2c-1.6.1-3-.4-4.4-1.3v6.2c0 4-3.3 6.8-7 6.2-2.9-.5-5-3.1-4.8-6.1.3-3.4 3.5-5.9 6.9-5.2v3.4c-1.5-.4-3.3.5-3.6 2.1-.3 1.5.8 3 2.4 3 1.6.1 2.8-1.1 2.8-2.7V2h3.3z"/></svg>',
     threads: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.2 22C6.3 22 3 18.4 3 12S6.3 2 12.2 2c4.6 0 7.7 2.3 8.8 6.3l-2.3.6c-.8-2.9-3-4.5-6.5-4.5-4.4 0-6.8 2.7-6.8 7.6s2.4 7.6 6.8 7.6c3 0 5.4-1.4 5.4-3.6 0-1.2-.6-2.1-1.7-2.6-.3 2.6-1.9 4.1-4.4 4.1-2.3 0-3.9-1.4-3.9-3.4 0-2.2 1.9-3.6 4.8-3.6.6 0 1.2 0 1.7.1-.2-1.4-1-2.1-2.5-2.1-1.1 0-1.9.4-2.4 1.2l-1.9-1.2c.9-1.4 2.4-2.1 4.3-2.1 3 0 4.6 1.8 4.8 5 2.1.9 3.3 2.6 3.3 4.7 0 3.6-3.5 5.9-7.8 5.9zm-.4-8.6c-1.6 0-2.5.6-2.5 1.5 0 .8.7 1.3 1.7 1.3 1.4 0 2.2-.9 2.4-2.7-.5-.1-1-.1-1.6-.1z"/></svg>',
     whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>',
+    spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.9.2c-2.4-1.5-5.3-1.8-8.8-1a.6.6 0 1 1-.3-1.2c3.8-.9 7.1-.5 9.8 1.1.3.2.4.6.2.9zm1.2-2.7a.8.8 0 0 1-1.1.3c-2.7-1.7-6.9-2.2-10.1-1.2a.8.8 0 1 1-.5-1.5c3.7-1.1 8.3-.6 11.4 1.3.4.2.5.7.3 1.1zm.1-2.8C14.7 9 9.4 8.8 6.3 9.7a.9.9 0 1 1-.5-1.8c3.5-1.1 9.4-.8 13.1 1.4a.9.9 0 0 1-.9 1.6z"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1-5.8 3.1z"/></svg>',
     cup: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l-1 3H8L7 4zm-1 5h12l-1.4 10.2A2 2 0 0 1 14.6 21H9.4a2 2 0 0 1-2-1.8L6 9z"/></svg>',
   };
   const socials = (cls) => `<nav class="social ${cls}" aria-label="Social">
@@ -266,6 +279,7 @@
         <div class="notify-box" data-notify-box></div>
         <a class="btn btn-primary btn-block" id="done-track" href="track.html" data-i18n="done.track">Track my order</a>
         <a class="btn btn-ghost btn-block" id="done-wa" href="#" target="_blank" rel="noopener">${ICON.whatsapp}<span data-i18n="done.wa">Message us on WhatsApp (optional)</span></a>
+        <div class="music-card" data-music></div>
         <button type="button" class="link-btn" data-close data-i18n="done.close">Close</button>
       </div>
     </div>
@@ -654,6 +668,21 @@
     });
     fb.addEventListener("input", (e) => { if (e.target.name === "message" && e.target.classList.contains("invalid")) valid(); });
   }
+
+  /* ---------- Music to enjoy with your coffee ---------- */
+  function renderMusic() {
+    const p = PLAYLISTS[lang] || PLAYLISTS.en;
+    $$("[data-music]").forEach((box) => {
+      box.innerHTML = `
+        <div class="music-head"><span class="music-icon" aria-hidden="true">🎧</span>
+          <div><h4>${esc(t("music.title"))}</h4><p>${esc(t("music.sub"))}</p></div></div>
+        <div class="music-btns">
+          <a class="music-btn spotify" href="${p.spotify}" target="_blank" rel="noopener">${ICON.spotify}<span>Spotify</span></a>
+          <a class="music-btn youtube" href="${p.youtube}" target="_blank" rel="noopener">${ICON.youtube}<span>YouTube</span></a>
+        </div>`;
+    });
+  }
+  document.addEventListener("cmc:lang", renderMusic);
 
   /* ---------- Phone alerts for order updates (Web Push) ---------- */
   const PUSH = {
