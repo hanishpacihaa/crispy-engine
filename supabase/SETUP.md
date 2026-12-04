@@ -56,7 +56,7 @@ Claude puts them in `config.js`, and the website switches over from WhatsApp to 
 
 ## Using the dashboard
 
-- **Where:** go to **coffeemakecozy.com/staff.html** and sign in. On first sign-in, use **Forgot password?** to choose your own password.
+- **Where:** go to **coffeemakecozy.com/staff.html** and sign in with the temporary password, then tap **Change password** (top right) to choose your own. "Forgot password?" emails only reach the Supabase account owner on the free plan, so if a friend forgets their password, the owner sets a new temporary one in Supabase → Authentication → Users.
 - **New orders:** they appear instantly, with a sound, as long as the page is open.
 - **Status:** change it to **Confirmed**, **Ready**, **Done** or **Cancelled**. Customers see the change on the tracking page.
 - **Receipts:** tap **View payment screenshot** to check a DuitNow payment.

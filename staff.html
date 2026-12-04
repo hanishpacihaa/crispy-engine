@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612040322">
-  <link rel="stylesheet" href="staff.css?v=202612040322">
+  <link rel="stylesheet" href="styles.css?v=202612040324">
+  <link rel="stylesheet" href="staff.css?v=202612040324">
 </head>
 <body class="staff">
   <header class="st-top">
@@ -19,6 +19,7 @@
       <a href="index.html" class="st-brand"><img src="assets/img/mark-cream.png" alt="Coffee Make Cozy" width="96" height="42"><span>Staff</span></a>
       <div class="st-user" id="st-user" hidden>
         <span id="st-email"></span>
+        <button type="button" class="st-link" id="st-changepw">Change password</button>
         <button type="button" class="st-link" id="st-signout">Sign out</button>
       </div>
     </div>
@@ -46,10 +47,12 @@
     <!-- Set a new password (from the email link) -->
     <section class="st-card st-center" id="v-reset" hidden>
       <h1>Set a new password</h1>
+      <p class="st-hint">Choose a password only you know, at least 8 characters.</p>
       <form id="reset-form" class="st-form" novalidate>
         <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
         <button type="submit" class="btn btn-primary btn-block">Save password</button>
         <p class="form-error" id="reset-error" role="alert"></p>
+        <button type="button" class="st-link" id="reset-cancel" hidden>Cancel</button>
       </form>
     </section>
 
@@ -118,8 +121,8 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=202612040322"></script>
-  <script src="backend.js?v=202612040322"></script>
-  <script src="staff.js?v=202612040322"></script>
+  <script src="config.js?v=202612040324"></script>
+  <script src="backend.js?v=202612040324"></script>
+  <script src="staff.js?v=202612040324"></script>
 </body>
 </html>

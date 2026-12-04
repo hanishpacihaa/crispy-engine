@@ -94,3 +94,5 @@ select.st-new { background: #FEF7E0; } select.st-confirmed { background: #E8F0FE
   .st-stats { grid-template-columns: repeat(2, 1fr); }
   .st-order-grid { grid-template-columns: 1fr; gap: 8px; }
 }
+.st-hint { color: var(--muted); margin-top: -6px; }
+@media (max-width: 600px) { .st-user #st-email { display: none; } }

@@ -56,9 +56,13 @@
     const { data, error } = await sb.auth.updateUser({ password: pw });
     if (error) { err.textContent = error.message; return; }
     history.replaceState(null, "", location.pathname);
+    e.target.reset(); $("#reset-cancel").hidden = true;
     toast("Password saved."); enter((await sb.auth.getSession()).data.session || data);
   });
   $("#st-signout").addEventListener("click", () => sb.auth.signOut());
+  // Signed-in staff can change their own password (no email needed).
+  $("#st-changepw").addEventListener("click", () => { $("#reset-cancel").hidden = false; show("v-reset"); $("#reset-form").elements.password.focus(); });
+  $("#reset-cancel").addEventListener("click", () => { $("#reset-cancel").hidden = true; $("#reset-form").reset(); show("v-app"); });
 
   async function enter(session) {
     const { data: ok, error } = await sb.rpc("is_staff");
