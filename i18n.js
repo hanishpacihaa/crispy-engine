@@ -57,7 +57,7 @@ window.CMC_I18N = {
     "how.s1t": "Build your order", "how.s1": "Add drinks and extras, then choose pickup or delivery and a time.",
     "how.s2t": "Send it on WhatsApp", "how.s2": "Tap send and WhatsApp opens with your order typed out. We'll reply to confirm.",
     "how.s3t": "Pay by cash or DuitNow QR", "how.s3": "Pay cash when you collect or when we deliver, or scan our DuitNow QR and send us the receipt.",
-    "how.note": "Last orders at 12:30am. We're open every day from 5pm to 1am.",
+    "how.note": "Last orders at 12:45am. We're open every day from 5pm to 1am.",
     "how.cta": "Start your order",
     "pay.title": "Ways to pay",
     "pay.cash": "Cash", "pay.cashD": "Pay when you collect your order or when we deliver it.",
@@ -74,7 +74,7 @@ window.CMC_I18N = {
     // Find us
     "find.tag": "Visit", "find.title": "Find us",
     "find.pickup": "Pickup", "find.map": "Open in Google Maps",
-    "find.hours": "Hours", "find.hoursVal": "Every day, 5pm to 1am. Last orders 12:30am.",
+    "find.hours": "Hours", "find.hoursVal": "Every day, 5pm to 1am. Last orders 12:45am.",
     "find.pay": "Payment", "find.payVal": "Cash or DuitNow QR.",
     "find.contact": "Contact", "find.delivery": "Delivery to your door",
     "find.zone1": "Around Mahallah Zaid bin Harithah", "find.zone2": "Within 3 km",
@@ -119,7 +119,7 @@ window.CMC_I18N = {
 
     // Dynamic text
     today: "Today", tomorrow: "Tomorrow", tonight: "Tonight", asap: "As soon as possible",
-    openNow: "Open now. Last orders 12:30am", closedLate: "Closed now. We open again at 5pm. You can order ahead",
+    openNow: "Open now. Last orders 12:45am", closedLate: "Closed now. We open again at 5pm. You can order ahead",
     closedEarly: "Opens today at 5pm. You can order ahead", lastOrderPassed: "Last orders have closed. We open again at 5pm. You can order ahead",
     added: "Added to your order", freeLine: "Free with Buy 3 promo", freeTag: "FREE", remove: "Remove",
     hintMore: (n) => `Add ${n} more drink${n > 1 ? "s" : ""} to get a free Buttercreme Latte.`,
@@ -225,7 +225,7 @@ window.CMC_I18N = {
     "how.s1t": "جهّز طلبك", "how.s1": "أضف المشروبات والإضافات، ثم اختر الاستلام أو التوصيل والوقت المناسب.",
     "how.s2t": "أرسله عبر واتساب", "how.s2": "اضغط على «إرسال» ليفتح واتساب وفيه تفاصيل طلبك كاملة، وسنردّ عليك لتأكيده.",
     "how.s3t": "ادفع نقدًا أو عبر DuitNow QR", "how.s3": "ادفع نقدًا عند الاستلام أو التوصيل، أو امسح رمز DuitNow QR وأرسل إلينا الإيصال.",
-    "how.note": "آخر موعد للطلب الساعة 12:30 بعد منتصف الليل. نفتح يوميًا من الساعة 5 مساءً حتى 1 بعد منتصف الليل.",
+    "how.note": "آخر موعد للطلب الساعة 12:45 بعد منتصف الليل. نفتح يوميًا من الساعة 5 مساءً حتى 1 بعد منتصف الليل.",
     "how.cta": "ابدأ طلبك",
     "pay.title": "طرق الدفع",
     "pay.cash": "نقدًا", "pay.cashD": "ادفع عند استلام طلبك أو عند توصيله إليك.",
@@ -240,7 +240,7 @@ window.CMC_I18N = {
 
     "find.tag": "زورونا", "find.title": "موقعنا",
     "find.pickup": "الاستلام", "find.map": "افتح في خرائط Google",
-    "find.hours": "ساعات العمل", "find.hoursVal": "يوميًا من الساعة 5 مساءً حتى 1 بعد منتصف الليل. آخر موعد للطلب 12:30 بعد منتصف الليل.",
+    "find.hours": "ساعات العمل", "find.hoursVal": "يوميًا من الساعة 5 مساءً حتى 1 بعد منتصف الليل. آخر موعد للطلب 12:45 بعد منتصف الليل.",
     "find.pay": "الدفع", "find.payVal": "نقدًا أو عبر DuitNow QR.",
     "find.contact": "التواصل", "find.delivery": "التوصيل إلى بابك",
     "find.zone1": "داخل محلّة زيد بن حارثة", "find.zone2": "ضمن مسافة 3 كم",
@@ -281,7 +281,7 @@ window.CMC_I18N = {
     "co.langNote": "تصلنا رسالة الطلب باللغة الإنجليزية ليتمكّن فريقنا من تجهيزه بسرعة.",
 
     today: "اليوم", tomorrow: "غدًا", tonight: "الليلة", asap: "في أقرب وقت ممكن",
-    openNow: "مفتوح الآن. آخر موعد للطلب 12:30 بعد منتصف الليل", closedLate: "مغلق الآن. نفتح مجددًا الساعة 5 مساءً، ويمكنك الطلب مسبقًا",
+    openNow: "مفتوح الآن. آخر موعد للطلب 12:45 بعد منتصف الليل", closedLate: "مغلق الآن. نفتح مجددًا الساعة 5 مساءً، ويمكنك الطلب مسبقًا",
     closedEarly: "نفتح اليوم الساعة 5 مساءً، ويمكنك الطلب مسبقًا", lastOrderPassed: "انتهى وقت استقبال الطلبات. نفتح مجددًا الساعة 5 مساءً، ويمكنك الطلب مسبقًا",
     added: "أُضيف إلى طلبك", freeLine: "مجانًا ضمن عرض «اشترِ 3»", freeTag: "مجانًا", remove: "إزالة",
     hintMore: (n) => n === 1 ? "أضف مشروبًا واحدًا آخر لتحصل على Buttercreme Latte مجانًا."

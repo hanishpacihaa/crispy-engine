@@ -16,7 +16,7 @@
   // Times after midnight are written as 24h + minutes (1am = 25 * 60).
   const OPEN_MIN = 17 * 60;                  // 5:00pm
   const CLOSE_MIN = 25 * 60;                 // 1:00am (next morning)
-  const LAST_ORDER_MIN = 24 * 60 + 30;       // 12:30am
+  const LAST_ORDER_MIN = 24 * 60 + 45;       // 12:45am
   const DAY_START = 5 * 60;                  // before 5am still counts as the previous night
   const SLOT_STEP = 30;                      // minutes between time slots
   const PREP_MIN = 20;                       // earliest slot from now
