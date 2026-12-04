@@ -153,3 +153,6 @@ select.st-new { background: #FEF7E0; } select.st-confirmed { background: #E8F0FE
 
 .st-bar-right { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-alert-tip { background: #FEF7E0; border: 1px solid #F3D9A4; border-radius: var(--r-sm); padding: 12px 14px; margin: -4px 0 14px; font-size: .95rem; }
+
+/* Orders placed while closed, for later */
+.st-sched { background: #FEF0D0; color: #7A4B00; padding: 1px 8px; border-radius: 999px; }

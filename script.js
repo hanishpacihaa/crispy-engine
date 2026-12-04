@@ -346,7 +346,7 @@
         <span class="menu-price">${rm(d.price)}</span>
         ${d.soldOut
           ? `<button type="button" class="add-btn sold-out" disabled>${esc(t("menu.soldOut"))}</button>`
-          : !isOpen() ? `<button type="button" class="add-btn closed" data-add="${esc(d.id)}" aria-label="${esc(t("closed.btn"))}: ${esc(d.name)}">${esc(t("closed.btn"))}</button>`
+          : !isOpen() ? `<button type="button" class="add-btn later" data-add="${esc(d.id)}" aria-label="${esc(t("closed.btn"))}: ${esc(d.name)}">${esc(t("closed.btn"))}</button>`
           : `<button type="button" class="add-btn" data-add="${esc(d.id)}" aria-label="${esc(t("menu.add"))}: ${esc(d.name)}">${esc(t("menu.add"))}</button>`}
       </li>`).join("");
     renderMood();
@@ -403,7 +403,6 @@
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-add]");
     if (!btn) return;
-    if (!isOpen()) { toast(t("closed.toast")); return; }
     current = DRINKS.find((d) => d.id === btn.dataset.add);
     if (!current || current.soldOut) return;
     qty = 1;
@@ -465,8 +464,6 @@
     $("#fab-total").textContent = rm(total);
     const done = !$("#order-done").hidden, open = isOpen();
     const cn = $("#closed-note"); cn.hidden = open; cn.textContent = t("closed.cart");
-    const go = $("#co-submit"); if (go) go.disabled = !open;
-    const when = $("#day") && $("#day").closest("fieldset"); if (when) when.hidden = !open;
     $("#cart-empty").hidden = count > 0 || done;
     $("#checkout").hidden = count === 0 || done;
     const freeName = DRINKS.find((d) => d.id === FREE_ITEM).name;
@@ -521,7 +518,7 @@
     const daySel = $("#day"), timeSel = $("#time");
     const now = bizNow();
     const prevDay = daySel.value, prevTime = timeSel.value;
-    daySel.innerHTML = isOpen() ? `<option value="today">${esc(t(klNow() < DAY_START ? "tonight" : "today"))}</option>` : "";
+    daySel.innerHTML = isOpen() ? `<option value="today">${esc(t(klNow() < DAY_START ? "tonight" : "today"))}</option>` : `<option value="later">${esc(t("laterToday"))}</option>`;
     if (keepDay !== false && [...daySel.options].some((o) => o.value === prevDay)) daySel.value = prevDay;
     const isToday = daySel.value === "today";
     const start = isToday ? Math.max(OPEN_MIN, Math.ceil((now + PREP_MIN) / SLOT_STEP) * SLOT_STEP) : OPEN_MIN;
@@ -545,10 +542,10 @@
     if (mode !== "pickup" && !f.address.value.trim()) return fail(f.address, t("errAddress"));
     if (!f.time.value) return fail(f.time, t("errTime"));
     err.textContent = "";
-    if (!isOpen()) return fail(null, t("closed.toast"));
+    if (!isOpen() && f.day.value !== "later") { buildTimes(false); return fail(f.time, t("closed.pick")); }
     if (DB) return placeOnSite(f, mode, fail);
 
-    const day = f.day.value === "today" && klNow() < DAY_START ? "Tonight" : dayKey(f.day.value) === "today" ? "Today" : "Tomorrow";
+    const day = f.day.value === "later" ? "SCHEDULED for today" : f.day.value === "today" && klNow() < DAY_START ? "Tonight" : dayKey(f.day.value) === "today" ? "Today" : "Tomorrow";
     const time = f.time.value === "asap" ? "As soon as possible" : fmtTime(+f.time.value, "en");
     const lines = cart.map((l) => {
       const extras = extrasOf(l, "en");
@@ -588,12 +585,13 @@
     try {
       const file = f.proof && f.pay.value === "duitnow" ? f.proof.files[0] : null;
       const proofPath = file ? await B.uploadProof(file) : null;
-      const day = f.day.value === "today" && klNow() < DAY_START ? "Tonight" : dayKey(f.day.value) === "today" ? "Today" : "Tomorrow";
+      const day = f.day.value === "later" ? "SCHEDULED for today" : f.day.value === "today" && klNow() < DAY_START ? "Tonight" : dayKey(f.day.value) === "today" ? "Today" : "Tomorrow";
       const time = f.time.value === "asap" ? "As soon as possible" : fmtTime(+f.time.value, "en");
       const res = await B.placeOrder({
         name: f.name.value.trim(), phone: f.phone.value.trim(), mode,
         address: mode !== "pickup" ? f.address.value.trim() : "", pickup_time: `${day}, ${time}`,
         payment: f.pay.value, notes: f.notes.value.trim(), lang, proof_path: proofPath,
+        scheduled: f.day.value === "later",
         items: cart.map((l) => ({ id: l.id, qty: l.qty, addons: l.addons })),
       });
       const last4 = f.phone.value.replace(/\D/g, "").slice(-4);

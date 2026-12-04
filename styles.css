@@ -704,8 +704,5 @@ html[lang="en"] [data-only="ar"], html[lang="ar"] [data-only="en"] { display: no
 
 /* Closed: browse only */
 .closed-banner { background: var(--cream); border: 1.5px dashed var(--caramel); color: var(--ink); border-radius: var(--r-md); padding: 14px 18px; margin: 0 0 20px; font-weight: 600; text-align: center; }
-.add-btn.closed { background: var(--foam); border-color: var(--line); color: var(--muted); }
-.add-btn.closed:hover { background: var(--foam); color: var(--muted); }
-.ordering-closed .btn[data-add] { background: var(--foam); border-color: var(--line); color: var(--muted); }
 .closed-note { background: #FEF7E0; border: 1px solid #F3D9A4; border-radius: var(--r-sm); padding: 12px 14px; margin: 0 0 16px; font-weight: 600; font-size: .95rem; }
-#co-submit:disabled { opacity: .45; cursor: not-allowed; }
+#co-submit:disabled { opacity: .6; }

@@ -90,8 +90,8 @@ Claude puts them in `config.js`, and the website switches over from WhatsApp to 
 - **Pausing:** if the project gets no activity for 7 days, Supabase pauses it and emails you. Open supabase.com and click **Restore project**. Regular orders keep it awake.
 - **Changing the menu:** use the **Menu** tab in the staff dashboard. Prices, photos, sold out and new drinks update the website and the order totals together.
 
-## Ordering hours (orders only 5pm to 12:45am)
+## Ordering hours (order now 5pm to 12:45am, otherwise order for later)
 
 Run `supabase/ordering-hours.sql` once in the SQL Editor (or open `coffeemakecozy.com/supabase/copy.html?f=hours` and tap Copy).
-The database then refuses any order placed outside opening hours, even if someone gets around the website.
+While closed, the database only accepts orders for later (scheduled from 5pm), even if someone gets around the website. Staff see these marked SCHEDULED in the dashboard.
 To change the hours later, edit `open_time` / `last_order_time` in the `shop_settings` table, and the times at the top of `script.js`.

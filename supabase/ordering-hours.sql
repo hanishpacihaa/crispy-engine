@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Coffee Make Cozy — orders only during opening hours
 -- Run once in Supabase → SQL Editor (after menu.sql). Safe to run again.
--- Customers can still browse; the database refuses orders while closed.
+-- While closed, customers can only place orders for later (scheduled from 5pm).
 -- To change the hours later, run for example:
 --   update public.shop_settings set open_time = '17:00', last_order_time = '00:45';
 -- (and tell Claude, so the website's hours text matches)
@@ -44,7 +44,10 @@ declare
   v_proof text := nullif(payload ->> 'proof_path', '');
   v_free_name text;
 begin
-  if not public.ordering_open() then raise exception 'We are closed now. Please order during opening hours.'; end if;
+  -- While closed, only orders for later (scheduled from opening time) are accepted.
+  if not public.ordering_open() and coalesce(payload ->> 'scheduled', '') <> 'true' then
+    raise exception 'We are closed now. Please choose a time for later.';
+  end if;
   if jsonb_typeof(payload -> 'items') <> 'array' or jsonb_array_length(payload -> 'items') = 0 then
     raise exception 'Your order is empty.';
   end if;

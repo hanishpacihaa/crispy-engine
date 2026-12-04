@@ -315,7 +315,7 @@
         <div>
           <p class="st-name">${esc(o.name)}</p>
           <p><a href="tel:+${esc(o.phone)}">${esc(phonePretty(o.phone))}</a> · <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a></p>
-          <p class="st-mode">${esc(o.mode_label)}${o.pickup_time ? ` · <b>${esc(o.pickup_time)}</b>` : ""}</p>
+          <p class="st-mode">${esc(o.mode_label)}${o.pickup_time ? ` · <b${/^SCHEDULED/.test(o.pickup_time) ? ' class="st-sched"' : ""}>${esc(o.pickup_time)}</b>` : ""}</p>
           ${o.address ? `<p class="st-addr">📍 ${esc(o.address)}</p>` : ""}
           ${o.notes ? `<p class="st-notes">📝 ${esc(o.notes)}</p>` : ""}
         </div>
