@@ -223,6 +223,33 @@
     const list = filteredOrders();
     $("#orders-list").innerHTML = list.length ? list.map(orderCard).join("") : `<p class="st-empty">No orders here yet.</p>`;
   }
+  /* ---------- Customer updates ---------- */
+  const NOTIFY_STATUSES = ["confirmed", "ready", "cancelled"];
+  const SITE = "https://coffeemakecozy.com";
+  function updateText(o) {
+    const track = `${SITE}/track.html?code=${o.code}`;
+    const delivery = o.mode !== "pickup";
+    if (o.lang === "ar") return {
+      confirmed: `مرحبًا ${o.name}، تم تأكيد طلبك ${o.code} ونحن نحضّره الآن ☕\nتابع حالة طلبك: ${track}`,
+      ready: delivery ? `مرحبًا ${o.name}، طلبك ${o.code} جاهز وفي الطريق إليك 🚚☕` : `مرحبًا ${o.name}، طلبك ${o.code} جاهز للاستلام من محلّة زيد بن حارثة ☕`,
+      cancelled: `مرحبًا ${o.name}، نعتذر، فقد أُلغي طلبك ${o.code}. السبب: `,
+    }[o.status];
+    return {
+      confirmed: `Hi ${o.name}! Your Coffee Make Cozy order ${o.code} is confirmed and we're preparing it now ☕\nTrack it here: ${track}`,
+      ready: delivery ? `Hi ${o.name}! Your order ${o.code} is ready and on the way to you 🚚☕` : `Hi ${o.name}! Your order ${o.code} is ready for pickup at Mahallah Zaid bin Harithah ☕`,
+      cancelled: `Hi ${o.name}, sorry, your order ${o.code} has been cancelled. Reason: `,
+    }[o.status];
+  }
+  const sentKey = (o) => `${o.id}:${o.status}`;
+  const waSent = () => { try { return JSON.parse(localStorage.getItem("cmc-wa-sent") || "{}"); } catch { return {}; } };
+  function markSent(o) { try { const m = waSent(); m[sentKey(o)] = Date.now(); localStorage.setItem("cmc-wa-sent", JSON.stringify(m)); } catch { /* ignore */ } }
+  async function pushAlert(o) {
+    try {
+      const { data, error } = await sb.functions.invoke("notify-order", { body: { action: "notify", code: o.code } });
+      if (!error && data && data.sent > 0) toast(`📱 Phone alert sent to ${o.name}`);
+    } catch { /* phone alerts are optional */ }
+  }
+
   function orderCard(o) {
     const items = (o.items || []).map((i) => `<li><span>${i.qty}× ${esc(i.name)}${i.addons?.length ? ` <small>+ ${esc(i.addons.join(", "))}</small>` : ""}</span><b>${i.free ? "FREE" : rm(i.line_total)}</b></li>`).join("");
     const wa = `https://wa.me/${o.phone}?text=${encodeURIComponent(`Hi ${o.name}, this is Coffee Make Cozy about your order ${o.code}.`)}`;
@@ -248,6 +275,10 @@
           <p class="st-pay">${o.payment === "duitnow" ? "DuitNow QR" : "Cash"} ${proof}</p>
         </div>
       </div>
+      ${NOTIFY_STATUSES.includes(o.status) ? `<div class="st-update${waSent()[sentKey(o)] ? " sent" : ""}">
+        <a class="st-wa-update" data-wa-update href="https://wa.me/${o.phone}?text=${encodeURIComponent(updateText(o))}" target="_blank" rel="noopener">
+          ${waSent()[sentKey(o)] ? "✓ WhatsApp update sent" : `📲 Tell ${esc(o.name)} on WhatsApp: ${LABEL[o.status]}`}</a>
+      </div>` : ""}
       <footer>
         <input class="st-note" data-note value="${esc(o.staff_note || "")}" placeholder="Team note (e.g. paid, out of oat milk…)" maxlength="500">
         ${o.handled_by ? `<span class="st-by">Last updated by ${esc(o.handled_by)}</span>` : ""}
@@ -300,6 +331,7 @@
       if (error) return toast("Couldn't update: " + error.message);
       const o = orders.find((x) => x.id === card.dataset.id); if (o) o.status = e.target.value;
       toast(`${card.querySelector(".st-code").textContent} marked ${LABEL[e.target.value]}`); renderAll();
+      if (o && NOTIFY_STATUSES.includes(o.status)) pushAlert(o);
     }
     if (e.target.matches("[data-note]")) {
       const { error } = await sb.from("orders").update({ staff_note: e.target.value.trim() || null }).eq("id", card.dataset.id);
@@ -307,6 +339,8 @@
     }
   });
   $("#orders-list").addEventListener("click", async (e) => {
+    const wa = e.target.closest("[data-wa-update]");
+    if (wa) { const o = orders.find((x) => x.id === wa.closest(".st-order").dataset.id); if (o) { markSent(o); setTimeout(renderOrders, 300); } return; }
     const b = e.target.closest("[data-proof]"); if (!b) return;
     const { data, error } = await sb.storage.from("payment-proofs").createSignedUrl(b.dataset.proof, 600);
     if (error) return toast("Couldn't open screenshot: " + error.message);

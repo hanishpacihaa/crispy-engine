@@ -255,6 +255,7 @@
         <p data-i18n="done.body">Thank you. We'll confirm it shortly. Keep your order number to check its status.</p>
         <p class="done-code" dir="ltr" id="done-code">CMC-000000</p>
         <p class="done-total"><span data-i18n="co.total">Total</span>: <b id="done-total" dir="ltr"></b></p>
+        <div class="notify-box" data-notify-box></div>
         <a class="btn btn-primary btn-block" id="done-track" href="track.html" data-i18n="done.track">Track my order</a>
         <a class="btn btn-ghost btn-block" id="done-wa" href="#" target="_blank" rel="noopener">${ICON.whatsapp}<span data-i18n="done.wa">Message us on WhatsApp (optional)</span></a>
         <button type="button" class="link-btn" data-close data-i18n="done.close">Close</button>
@@ -525,6 +526,7 @@
     $("#done-total").textContent = rm(Number(total));
     $("#done-track").href = `track.html?code=${encodeURIComponent(code)}&p=${encodeURIComponent(last4)}`;
     $("#done-wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi CMC! I just placed order ${code} on the website.`)}`;
+    renderNotify($("#order-done [data-notify-box]"), code, last4);
     $("#order-done").hidden = false;
     $("#order-done").focus?.();
   }
@@ -601,6 +603,45 @@
     fb.addEventListener("input", (e) => { if (e.target.name === "message" && e.target.classList.contains("invalid")) valid(); });
   }
 
+  /* ---------- Phone alerts for order updates (Web Push) ---------- */
+  const PUSH = {
+    supported: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:",
+    ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+    standalone: window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+  };
+  const b64ToBytes = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
+  function renderNotify(box, code, last4) {
+    if (!box || !DB) return;
+    const on = store.get("cmc-notify", []).includes(code);
+    let html;
+    if (on) html = `<p class="notify-msg ok">${esc(t("nt.on"))}</p>`;
+    else if (PUSH.ios && !PUSH.standalone) html = `<p class="notify-msg tip">${esc(t("nt.ios"))}</p>`;
+    else if (!PUSH.supported) html = "";
+    else if (Notification.permission === "denied") html = `<p class="notify-msg">${esc(t("nt.denied"))}</p>`;
+    else html = `<button type="button" class="btn btn-ghost btn-block notify-btn">${esc(t("nt.btn"))}</button><p class="notify-msg" role="status"></p>`;
+    box.innerHTML = html; box.hidden = !html;
+    const btn = box.querySelector(".notify-btn");
+    if (btn) btn.onclick = () => enablePush(box, btn, code, last4);
+  }
+  async function enablePush(box, btn, code, last4) {
+    const msg = box.querySelector(".notify-msg");
+    btn.disabled = true; btn.textContent = t("nt.working");
+    try {
+      const perm = await Notification.requestPermission();      // ask first, while the tap still counts
+      if (perm !== "granted") { msg.textContent = t(perm === "denied" ? "nt.denied" : "nt.fail"); btn.disabled = false; btn.textContent = t("nt.btn"); return; }
+      const reg = await navigator.serviceWorker.register("sw.js");
+      await navigator.serviceWorker.ready;
+      const key = await B.pushPublicKey();
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+      const ok = await B.savePush(code, last4, sub.toJSON());
+      if (!ok) throw new Error("not saved");
+      const list = store.get("cmc-notify", []); list.unshift(code); store.set("cmc-notify", list.slice(0, 20));
+      renderNotify(box, code, last4);
+    } catch (e) {
+      msg.textContent = t("nt.fail"); btn.disabled = false; btn.textContent = t("nt.btn");
+    }
+  }
+
   /* ---------- Track page ---------- */
   const tf = $("#track-form");
   if (tf) {
@@ -627,6 +668,8 @@
       $("#tr-msg").textContent = t("trmsg." + r.status + (r.status === "ready" && r.mode !== "pickup" ? "Delivery" : ""));
       $("#tr-items").innerHTML = (r.items || []).map((i) => `<li><span dir="ltr">${i.qty}× ${esc(i.name)}</span>${i.addons && i.addons.length ? `<small dir="ltr"> + ${esc(i.addons.join(", "))}</small>` : ""}<b>${i.free ? esc(t("freeTag")) : rm(Number(i.line_total))}</b></li>`).join("");
       $("#tr-totals").innerHTML = `<div><dt>${esc(t("co.subtotal"))}</dt><dd>${rm(Number(r.subtotal))}</dd></div><div><dt>${esc(t("co.fee"))}</dt><dd>${rm(Number(r.fee))}</dd></div><div class="grand"><dt>${esc(t("co.total"))}</dt><dd>${rm(Number(r.total))}</dd></div>`;
+      const nbox = $("#tr-notify");
+      if (["done", "cancelled"].includes(r.status)) nbox.hidden = true; else renderNotify(nbox, r.code, query.last4);
       const needsProof = r.payment === "duitnow" && !r.has_proof && r.status !== "cancelled";
       $("#tr-proof").hidden = !needsProof;
       $("#tr-proof-ok").hidden = !(r.payment === "duitnow" && r.has_proof);
@@ -662,7 +705,12 @@
     });
     document.addEventListener("cmc:lang", () => { render(); showRecent(); });
     const qs = new URLSearchParams(location.search);
-    if (qs.get("code")) { tf.elements.code.value = qs.get("code"); tf.elements.last4.value = qs.get("p") || ""; history.replaceState(null, "", "track.html"); }
+    if (qs.get("code")) {
+      const c = qs.get("code").toUpperCase();
+      tf.elements.code.value = c;
+      tf.elements.last4.value = qs.get("p") || (store.get("cmc-orders", []).find((o) => o.code === c) || {}).last4 || "";
+      history.replaceState(null, "", "track.html");
+    }
     showRecent();
     if (DB && tf.elements.code.value && tf.elements.last4.value) check();
   }

@@ -69,9 +69,20 @@
     return { products, addons, at: Date.now() };
   }
 
+  async function pushPublicKey() {
+    const r = await fetch(`${cfg.supabaseUrl}/functions/v1/notify-order`, {
+      method: "POST", headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${cfg.supabaseKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "public_key" }),
+    });
+    if (!r.ok) throw new Error("push-key " + r.status);
+    return (await r.json()).publicKey;
+  }
+
   window.CMC_BACKEND = {
     enabled,
     fetchMenu,
+    pushPublicKey,
+    savePush: (code, last4, sub) => rpc("save_push_subscription", { p_code: code, p_last4: last4, p_sub: sub }),
     client,
     errKey,
     uploadProof,

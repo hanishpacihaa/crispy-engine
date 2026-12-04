@@ -26,6 +26,16 @@ When it's done:
 
 Open **coffeemakecozy.com/supabase/copy.html?f=menu**, tap **Copy**, paste into a new SQL Editor query and click **Run**. This lets the staff dashboard edit drinks, prices, photos and add-ons.
 
+## 2c. Order notifications (optional, after step 2)
+
+1. Open **coffeemakecozy.com/supabase/copy.html?f=notifications**, copy it, and run it in a new SQL Editor query.
+2. In Supabase, open **Edge Functions** (the lightning-bolt icon) and choose **Deploy a new function → Via Editor**.
+3. Name it exactly **notify-order**.
+4. Open **coffeemakecozy.com/supabase/copy.html?f=function**, copy the code, and replace everything in the editor with it.
+5. Click **Deploy function**.
+
+Customers can then tap **Notify me** after ordering. Staff changing an order to Confirmed, Ready or Cancelled sends the alert automatically, and the order card also shows a one-tap WhatsApp update button.
+
 ## 3. Add your team
 
 1. Open **Authentication → Sign In / Providers** (or **Authentication → Settings**) and turn **off** "Allow new users to sign up". Then only people you add can sign in.

@@ -10,10 +10,14 @@
   <meta property="og:description" content="Check the status of your Coffee Make Cozy order with your order number.">
   <meta property="og:image" content="assets/img/beans-falling-dark.jpg">
   <link rel="icon" href="assets/img/mark-green.png" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CMC">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612040351">
+  <link rel="stylesheet" href="styles.css?v=202612040415">
   <script>
     document.documentElement.classList.replace("no-js", "js");
     try { if (JSON.parse(localStorage.getItem("cmc-lang")) === "ar") { document.documentElement.lang = "ar"; document.documentElement.dir = "rtl"; } } catch (e) {}
@@ -53,6 +57,7 @@
             <li data-s="done"><span data-i18n="st.done">Completed</span></li>
           </ol>
           <p class="tr-msg" id="tr-msg"></p>
+          <div class="notify-box" id="tr-notify" hidden></div>
           <ul class="tr-items" id="tr-items"></ul>
           <dl class="totals" id="tr-totals"></dl>
           <div class="tr-proof" id="tr-proof" hidden>
@@ -71,9 +76,9 @@
 
   <div id="site-bottom"></div>
 
-  <script src="config.js?v=202612040351"></script>
-  <script src="backend.js?v=202612040351"></script>
-  <script src="i18n.js?v=202612040351"></script>
-  <script src="script.js?v=202612040351"></script>
+  <script src="config.js?v=202612040415"></script>
+  <script src="backend.js?v=202612040415"></script>
+  <script src="i18n.js?v=202612040415"></script>
+  <script src="script.js?v=202612040415"></script>
 </body>
 </html>

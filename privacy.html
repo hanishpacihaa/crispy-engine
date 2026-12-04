@@ -10,10 +10,14 @@
   <meta property="og:description" content="How Coffee Make Cozy collects and uses your information.">
   <meta property="og:image" content="assets/img/beans-falling-dark.jpg">
   <link rel="icon" href="assets/img/mark-green.png" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CMC">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612040351">
+  <link rel="stylesheet" href="styles.css?v=202612040415">
   <script>
     document.documentElement.classList.replace("no-js", "js");
     try { if (JSON.parse(localStorage.getItem("cmc-lang")) === "ar") { document.documentElement.lang = "ar"; document.documentElement.dir = "rtl"; } } catch (e) {}
@@ -38,6 +42,7 @@
             <ul>
               <li>Your name, phone number and delivery address, when you place an order on this website or contact us through WhatsApp or email.</li>
               <li>A photo of your payment receipt, if you pay by DuitNow QR and choose to upload it.</li>
+              <li>If you turn on order alerts, a notification address for your phone, linked to that order. We use it only to tell you when your order is confirmed, ready or cancelled.</li>
               <li>The details of your order, such as drinks, add-ons, pickup or delivery time and payment method.</li>
               <li>Feedback you send through our feedback form, including your rating and, if you choose to give them, your name and contact details.</li>
             </ul>
@@ -65,6 +70,7 @@
             <ul>
               <li>اسمك ورقم هاتفك وعنوان التوصيل، عندما تطلب من خلال هذا الموقع أو تتواصل معنا عبر واتساب أو البريد الإلكتروني.</li>
               <li>صورة إيصال الدفع، إذا دفعت عبر DuitNow QR واخترت رفعها.</li>
+              <li>إذا فعّلت تنبيهات الطلب، نحفظ عنوان إشعارات خاصًا بهاتفك مرتبطًا بذلك الطلب، ونستخدمه فقط لإبلاغك عند تأكيد طلبك أو تجهيزه أو إلغائه.</li>
               <li>تفاصيل طلبك، مثل المشروبات والإضافات ووقت الاستلام أو التوصيل وطريقة الدفع.</li>
               <li>الملاحظات التي ترسلها عبر نموذج الملاحظات، بما في ذلك تقييمك، واسمك وبيانات التواصل إن اخترت إضافتها.</li>
             </ul>
@@ -91,9 +97,9 @@
 
   <div id="site-bottom"></div>
 
-  <script src="config.js?v=202612040351"></script>
-  <script src="backend.js?v=202612040351"></script>
-  <script src="i18n.js?v=202612040351"></script>
-  <script src="script.js?v=202612040351"></script>
+  <script src="config.js?v=202612040415"></script>
+  <script src="backend.js?v=202612040415"></script>
+  <script src="i18n.js?v=202612040415"></script>
+  <script src="script.js?v=202612040415"></script>
 </body>
 </html>

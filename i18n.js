@@ -167,6 +167,11 @@ window.CMC_I18N = {
     "how.s3Db": "Pay cash when you collect or when we deliver, or pay by DuitNow QR and upload your receipt.",
     "pay.dnDDb": "Scan our QR and upload your receipt when you order, or later on the tracking page.",
     "menu.soldOut": "Sold out", "menu.cartChanged": "Your order was updated because a drink or add-on is no longer available.",
+    "nt.btn": "🔔 Notify me when it's ready", "nt.working": "Turning on notifications…",
+    "nt.on": "✓ We'll send a notification to this phone when your order is confirmed, ready or cancelled.",
+    "nt.ios": "📱 Want an alert when it's ready? On iPhone, tap Share, then \"Add to Home Screen\". Open CMC from your Home Screen, go to Track your order and tap Notify me.",
+    "nt.denied": "Notifications are blocked for this website. Allow them in your phone settings, then try again.",
+    "nt.fail": "Couldn't turn on notifications. Please try again.",
   },
 
   ar: {
@@ -328,5 +333,10 @@ window.CMC_I18N = {
     "how.s3Db": "ادفع نقدًا عند الاستلام أو التوصيل، أو ادفع عبر DuitNow QR وارفع صورة الإيصال.",
     "pay.dnDDb": "امسح رمز QR وارفع صورة الإيصال عند الطلب، أو لاحقًا من صفحة التتبّع.",
     "menu.soldOut": "نفدت الكمية", "menu.cartChanged": "حُدِّث طلبك لأن أحد المشروبات أو الإضافات لم يعد متوفرًا.",
+    "nt.btn": "🔔 نبّهني عندما يجهز طلبي", "nt.working": "جارٍ تفعيل الإشعارات…",
+    "nt.on": "✓ سنرسل إشعارًا إلى هذا الهاتف عند تأكيد طلبك أو تجهيزه أو إلغائه.",
+    "nt.ios": "📱 تريد تنبيهًا عندما يجهز طلبك؟ على iPhone، اضغط على «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». افتح CMC من الشاشة الرئيسية، ثم انتقل إلى «تتبّع طلبك» واضغط «نبّهني».",
+    "nt.denied": "الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات هاتفك ثم حاول مرة أخرى.",
+    "nt.fail": "تعذّر تفعيل الإشعارات. يُرجى المحاولة مرة أخرى.",
   },
 };
