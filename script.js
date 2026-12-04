@@ -26,10 +26,14 @@
     en: { // Indonesian / Malay acoustic café songs
       spotify: "https://open.spotify.com/playlist/292W0wyPIZ8KYpHHMZZXsU",
       youtube: "https://www.youtube.com/results?search_query=lagu+akustik+cafe+santai+indonesia&sp=EgIQAw%253D%253D",
+      ytmusic: "https://music.youtube.com/search?q=lagu+akustik+cafe+santai+indonesia",
+      apple: "https://music.apple.com/my/search?term=lagu%20akustik%20cafe%20santai",
     },
     ar: { // Arabic café classics: Fairuz, Umm Kulthum
       spotify: "https://open.spotify.com/playlist/0yChWPdfabtege5yaF7vmC",
       youtube: "https://www.youtube.com/playlist?list=PLSdon9XRbJUnXxCC6D2uaBTPE9FsUoC9r",
+      ytmusic: "https://music.youtube.com/search?q=fairuz+morning+coffee",
+      apple: "https://music.apple.com/search?term=fairuz%20morning",
     },
   };
   const PROMO_EVERY = 3;
@@ -106,6 +110,8 @@
     whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>',
     spotify: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.9.2c-2.4-1.5-5.3-1.8-8.8-1a.6.6 0 1 1-.3-1.2c3.8-.9 7.1-.5 9.8 1.1.3.2.4.6.2.9zm1.2-2.7a.8.8 0 0 1-1.1.3c-2.7-1.7-6.9-2.2-10.1-1.2a.8.8 0 1 1-.5-1.5c3.7-1.1 8.3-.6 11.4 1.3.4.2.5.7.3 1.1zm.1-2.8C14.7 9 9.4 8.8 6.3 9.7a.9.9 0 1 1-.5-1.8c3.5-1.1 9.4-.8 13.1 1.4a.9.9 0 0 1-.9 1.6z"/></svg>',
     youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1-5.8 3.1z"/></svg>',
+    ytmusic: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 15.5a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11zm0-10.2a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4zM10 9.2l4.6 2.8L10 14.8V9.2z"/></svg>',
+    apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3.2v11.3a3 3 0 1 1-1.8-2.8V7.3l-7.2 1.6v7.6a3 3 0 1 1-1.8-2.8V6.1L17.5 3.2z"/></svg>',
     cup: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l-1 3H8L7 4zm-1 5h12l-1.4 10.2A2 2 0 0 1 14.6 21H9.4a2 2 0 0 1-2-1.8L6 9z"/></svg>',
   };
   const socials = (cls) => `<nav class="social ${cls}" aria-label="Social">
@@ -276,10 +282,12 @@
         <p data-i18n="done.body">Thank you. We'll confirm it shortly. Keep your order number to check its status.</p>
         <p class="done-code" dir="ltr" id="done-code">CMC-000000</p>
         <p class="done-total"><span data-i18n="co.total">Total</span>: <b id="done-total" dir="ltr"></b></p>
-        <div class="notify-box" data-notify-box></div>
         <a class="btn btn-primary btn-block" id="done-track" href="track.html" data-i18n="done.track">Track my order</a>
-        <a class="btn btn-ghost btn-block" id="done-wa" href="#" target="_blank" rel="noopener">${ICON.whatsapp}<span data-i18n="done.wa">Message us on WhatsApp (optional)</span></a>
-        <div class="music-card" data-music></div>
+        <div class="done-links">
+          <div class="notify-box" data-notify-box></div>
+          <a class="quiet-link" id="done-wa" href="#" target="_blank" rel="noopener">💬 <span data-i18n="done.waShort">WhatsApp us</span></a>
+        </div>
+        <div class="music" data-music></div>
         <button type="button" class="link-btn" data-close data-i18n="done.close">Close</button>
       </div>
     </div>
@@ -672,14 +680,16 @@
   /* ---------- Music to enjoy with your coffee ---------- */
   function renderMusic() {
     const p = PLAYLISTS[lang] || PLAYLISTS.en;
+    const apps = [["spotify", "Spotify", ICON.spotify], ["ytmusic", "YouTube Music", ICON.ytmusic], ["youtube", "YouTube", ICON.youtube], ["apple", "Apple Music", ICON.apple]];
     $$("[data-music]").forEach((box) => {
       box.innerHTML = `
-        <div class="music-head"><span class="music-icon" aria-hidden="true">🎧</span>
-          <div><h4>${esc(t("music.title"))}</h4><p>${esc(t("music.sub"))}</p></div></div>
-        <div class="music-btns">
-          <a class="music-btn spotify" href="${p.spotify}" target="_blank" rel="noopener">${ICON.spotify}<span>Spotify</span></a>
-          <a class="music-btn youtube" href="${p.youtube}" target="_blank" rel="noopener">${ICON.youtube}<span>YouTube</span></a>
+        <p class="music-line">${esc(t("music.line"))}</p>
+        <button type="button" class="music-cta" aria-expanded="false">🎧 ${esc(t("music.cta"))}</button>
+        <div class="music-apps" hidden>
+          ${apps.map(([k, name, icon]) => `<a class="music-app ${k}" href="${p[k]}" target="_blank" rel="noopener">${icon}<span>${name}</span></a>`).join("")}
         </div>`;
+      const cta = box.querySelector(".music-cta"), list = box.querySelector(".music-apps");
+      cta.onclick = () => { list.hidden = !list.hidden; cta.setAttribute("aria-expanded", String(!list.hidden)); };
     });
   }
   document.addEventListener("cmc:lang", renderMusic);
@@ -695,21 +705,23 @@
     if (!box || !DB) return;
     const on = store.get("cmc-notify", []).includes(code);
     let html;
-    if (on) html = `<p class="notify-msg ok">${esc(t("nt.on"))}</p>`;
-    else if (PUSH.ios && !PUSH.standalone) html = `<p class="notify-msg tip">${esc(t("nt.ios"))}</p>`;
+    if (on) html = `<span class="quiet-link ok">✓ ${esc(t("nt.onShort"))}</span>`;
+    else if (PUSH.ios && !PUSH.standalone) html = `<button type="button" class="quiet-link notify-tip-btn" aria-expanded="false">🔔 ${esc(t("nt.btnShort"))}</button><p class="notify-msg tip" hidden>${esc(t("nt.ios"))}</p>`;
     else if (!PUSH.supported) html = "";
-    else if (Notification.permission === "denied") html = `<p class="notify-msg">${esc(t("nt.denied"))}</p>`;
-    else html = `<button type="button" class="btn btn-ghost btn-block notify-btn">${esc(t("nt.btn"))}</button><p class="notify-msg" role="status"></p>`;
+    else if (Notification.permission === "denied") html = "";
+    else html = `<button type="button" class="quiet-link notify-btn">🔔 ${esc(t("nt.btnShort"))}</button><p class="notify-msg" role="status"></p>`;
     box.innerHTML = html; box.hidden = !html;
     const btn = box.querySelector(".notify-btn");
     if (btn) btn.onclick = () => enablePush(box, btn, code, last4);
+    const tipBtn = box.querySelector(".notify-tip-btn");
+    if (tipBtn) tipBtn.onclick = () => { const tip = box.querySelector(".tip"); tip.hidden = !tip.hidden; tipBtn.setAttribute("aria-expanded", String(!tip.hidden)); };
   }
   async function enablePush(box, btn, code, last4) {
     const msg = box.querySelector(".notify-msg");
-    btn.disabled = true; btn.textContent = t("nt.working");
+    btn.disabled = true; btn.textContent = "🔔 " + t("nt.working");
     try {
       const perm = await Notification.requestPermission();      // ask first, while the tap still counts
-      if (perm !== "granted") { msg.textContent = t(perm === "denied" ? "nt.denied" : "nt.fail"); btn.disabled = false; btn.textContent = t("nt.btn"); return; }
+      if (perm !== "granted") { msg.textContent = t(perm === "denied" ? "nt.denied" : "nt.fail"); btn.disabled = false; btn.textContent = "🔔 " + t("nt.btnShort"); return; }
       const reg = await navigator.serviceWorker.register("sw.js");
       await navigator.serviceWorker.ready;
       const key = await B.pushPublicKey();
@@ -719,7 +731,7 @@
       const list = store.get("cmc-notify", []); list.unshift(code); store.set("cmc-notify", list.slice(0, 20));
       renderNotify(box, code, last4);
     } catch (e) {
-      msg.textContent = t("nt.fail"); btn.disabled = false; btn.textContent = t("nt.btn");
+      msg.textContent = t("nt.fail"); btn.disabled = false; btn.textContent = "🔔 " + t("nt.btnShort");
     }
   }
 
