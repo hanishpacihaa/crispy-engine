@@ -329,7 +329,8 @@
   $$(".st-tabs [data-tab]").forEach((b) => b.addEventListener("click", () => {
     state.tab = b.dataset.tab;
     $$(".st-tabs [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    ["orders", "customers", "feedback"].forEach((t) => { $("#p-" + t).hidden = t !== state.tab; });
+    ["orders", "customers", "feedback", "menu"].forEach((t) => { $("#p-" + t).hidden = t !== state.tab; });
+    if (state.tab === "menu") loadMenu();
   }));
   const chips = (sel, key) => $(sel).addEventListener("click", (e) => {
     const b = e.target.closest("[data-v]"); if (!b) return;
@@ -339,6 +340,199 @@
   $("#f-range").addEventListener("change", (e) => { state.range = e.target.value; renderOrders(); });
   $("#f-search").addEventListener("input", (e) => { state.q = e.target.value; renderOrders(); });
   $("#c-search").addEventListener("input", (e) => { state.cq = e.target.value; renderCustomers(); });
+
+  /* ---------- Menu manager ---------- */
+  const PROMO_DRINK = "buttercreme";        // the free drink in Buy 3 — can't be deleted
+  let drinks = [], addonsList = [];
+  const slug = (s) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 36) || "drink";
+
+  async function loadMenu() {
+    const [p, a] = await Promise.all([
+      sb.from("products").select("*").order("sort").order("name"),
+      sb.from("addons").select("*").order("sort").order("name"),
+    ]);
+    const missing = (p.error && /column|sold_out|sort|description/i.test(p.error.message)) || (p.data && p.data[0] && !("sold_out" in p.data[0]));
+    $("#menu-off").hidden = !missing; $("#menu-on").hidden = !!missing;
+    if (missing) return;
+    if (p.error || a.error) return toast("Couldn't load the menu: " + (p.error || a.error).message);
+    drinks = p.data; addonsList = a.data; renderMenu();
+  }
+
+  function renderMenu() {
+    $("#drinks-list").innerHTML = drinks.map((d, i) => `
+      <article class="st-drink${d.active ? "" : " is-hidden"}${d.sold_out ? " is-sold" : ""}" data-id="${esc(d.id)}">
+        <div class="st-drink-photo">
+          ${d.image_url ? `<img src="${esc(d.image_url)}" alt="">` : `<span>No photo</span>`}
+          <label class="st-link st-photo-btn">Change photo<input type="file" accept="image/*" data-photo hidden></label>
+        </div>
+        <div class="st-drink-fields">
+          <div class="st-row2">
+            <label>Name<input data-f="name" value="${esc(d.name)}" maxlength="60"></label>
+            <label class="st-price">Price (RM)<input data-f="price" type="number" inputmode="decimal" min="0" step="0.10" value="${Number(d.price).toFixed(2)}"></label>
+          </div>
+          <label>Description (English)<input data-f="description_en" value="${esc(d.description_en || "")}" maxlength="300"></label>
+          <label>Description (Arabic)<input data-f="description_ar" value="${esc(d.description_ar || "")}" maxlength="300" dir="rtl" lang="ar"></label>
+          <div class="st-toggles">
+            <label class="st-toggle"><input type="checkbox" data-quick="sold_out"${d.sold_out ? " checked" : ""}> Sold out</label>
+            <label class="st-toggle"><input type="checkbox" data-quick="active"${d.active ? "" : " checked"} data-invert> Hide from menu</label>
+            <label class="st-toggle"><input type="checkbox" data-quick="signature"${d.signature ? " checked" : ""}> Signature badge</label>
+          </div>
+          <div class="st-drink-actions">
+            <button type="button" class="btn btn-primary st-small" data-save disabled>Save changes</button>
+            <button type="button" class="st-icon" data-move="-1" aria-label="Move ${esc(d.name)} up"${i === 0 ? " disabled" : ""}>↑</button>
+            <button type="button" class="st-icon" data-move="1" aria-label="Move ${esc(d.name)} down"${i === drinks.length - 1 ? " disabled" : ""}>↓</button>
+            ${d.id === PROMO_DRINK ? `<span class="st-by">Free drink in the Buy 3 promo, so it can't be deleted</span>` : `<button type="button" class="st-link st-danger" data-delete>Delete</button>`}
+          </div>
+        </div>
+      </article>`).join("") || `<p class="st-empty">No drinks yet. Add one below.</p>`;
+
+    $("#addons-table").innerHTML = `<thead><tr><th>Add-on</th><th>Arabic name</th><th>Price (RM)</th><th>Sold out</th><th>Hide</th><th></th></tr></thead><tbody>` +
+      addonsList.map((a) => `<tr data-id="${esc(a.id)}">
+        <td><input data-f="name" value="${esc(a.name)}" maxlength="40" aria-label="Name"></td>
+        <td><input data-f="name_ar" value="${esc(a.name_ar || "")}" maxlength="60" dir="rtl" lang="ar" aria-label="Arabic name"></td>
+        <td><input data-f="price" type="number" inputmode="decimal" min="0" step="0.10" value="${Number(a.price).toFixed(2)}" aria-label="Price"></td>
+        <td><input type="checkbox" data-quick="sold_out"${a.sold_out ? " checked" : ""} aria-label="Sold out"></td>
+        <td><input type="checkbox" data-quick="active" data-invert${a.active ? "" : " checked"} aria-label="Hide"></td>
+        <td class="st-nowrap"><button type="button" class="btn btn-primary st-small" data-save disabled>Save</button> <button type="button" class="st-link st-danger" data-delete>Delete</button></td>
+      </tr>`).join("") + "</tbody>";
+  }
+
+  const readFields = (root) => {
+    const out = {};
+    $$("[data-f]", root).forEach((el) => { out[el.dataset.f] = el.type === "number" ? Math.round(Number(el.value) * 100) / 100 : el.value.trim(); });
+    return out;
+  };
+  const validDrink = (f) => {
+    if (!f.name || f.name.length < 2) return "Enter a name (at least 2 letters).";
+    if (!(f.price >= 0) || f.price > 999) return "Enter a price between RM0 and RM999.";
+    return "";
+  };
+
+  async function saveRow(table, id, changes, label) {
+    const { error } = await sb.from(table).update(changes).eq("id", id);
+    if (error) { toast("Couldn't save: " + error.message); return false; }
+    const list = table === "products" ? drinks : addonsList;
+    Object.assign(list.find((x) => x.id === id), changes);
+    toast(label || "Saved. The website menu is updated.");
+    return true;
+  }
+
+  // Resize photos to max 900px before upload, so the menu stays fast.
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read that photo."))), "image/jpeg", 0.85);
+      };
+      img.onerror = () => reject(new Error("Couldn't read that photo. Try a JPG or PNG."));
+      img.src = url;
+    });
+  }
+  async function uploadPhoto(id, file) {
+    const blob = await shrink(file);
+    const path = `${id}-${Date.now()}.jpg`;
+    const { error } = await sb.storage.from("menu-images").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+    if (error) throw error;
+    return sb.storage.from("menu-images").getPublicUrl(path).data.publicUrl;
+  }
+
+  // Drinks: typing enables Save; toggles save instantly.
+  $("#drinks-list").addEventListener("input", (e) => {
+    const card = e.target.closest(".st-drink"); if (card && e.target.matches("[data-f]")) card.querySelector("[data-save]").disabled = false;
+  });
+  $("#drinks-list").addEventListener("change", async (e) => {
+    const card = e.target.closest(".st-drink"); if (!card) return;
+    const id = card.dataset.id, d = drinks.find((x) => x.id === id);
+    if (e.target.matches("[data-quick]")) {
+      const key = e.target.dataset.quick, val = e.target.hasAttribute("data-invert") ? !e.target.checked : e.target.checked;
+      const msg = key === "sold_out" ? (val ? `${d.name} marked sold out` : `${d.name} is back on sale`) : key === "active" ? (val ? `${d.name} is on the menu again` : `${d.name} hidden from the menu`) : "Saved";
+      if (key === "signature" && val) {   // only one signature drink
+        await Promise.all(drinks.filter((x) => x.signature && x.id !== id).map((x) => saveRow("products", x.id, { signature: false }, " ")));
+      }
+      if (await saveRow("products", id, { [key]: val }, msg)) renderMenu(); else e.target.checked = !e.target.checked;
+    }
+    if (e.target.matches("[data-photo]") && e.target.files[0]) {
+      toast("Uploading photo…");
+      try { const url = await uploadPhoto(id, e.target.files[0]); if (await saveRow("products", id, { image_url: url }, "Photo updated")) renderMenu(); }
+      catch (err) { toast("Couldn't upload photo: " + err.message); }
+    }
+  });
+  $("#drinks-list").addEventListener("click", async (e) => {
+    const card = e.target.closest(".st-drink"); if (!card) return;
+    const id = card.dataset.id, i = drinks.findIndex((x) => x.id === id);
+    if (e.target.matches("[data-save]")) {
+      const f = readFields(card), problem = validDrink(f);
+      if (problem) return toast(problem);
+      if (await saveRow("products", id, { ...f, updated_at: new Date().toISOString() })) renderMenu();
+    }
+    if (e.target.matches("[data-move]")) {
+      const j = i + Number(e.target.dataset.move); if (j < 0 || j >= drinks.length) return;
+      [drinks[i], drinks[j]] = [drinks[j], drinks[i]];
+      await Promise.all(drinks.map((x, k) => (x.sort !== (k + 1) * 10 ? saveRow("products", x.id, { sort: (k + 1) * 10 }, " ") : null)));
+      toast("Menu order saved"); renderMenu();
+    }
+    if (e.target.matches("[data-delete]")) {
+      if (!confirm(`Delete ${drinks[i].name}? Past orders keep their record. To take it off the menu for a while, use "Hide from menu" instead.`)) return;
+      const { error } = await sb.from("products").delete().eq("id", id);
+      if (error) return toast("Couldn't delete: " + error.message);
+      drinks.splice(i, 1); renderMenu(); toast("Drink deleted");
+    }
+  });
+  $("#add-drink-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target, err = $("#add-drink-error"), f = readFields(form);
+    f.name = form.elements.name.value.trim(); f.price = Math.round(Number(form.elements.price.value) * 100) / 100;
+    f.description_en = form.elements.description_en.value.trim(); f.description_ar = form.elements.description_ar.value.trim();
+    err.textContent = validDrink(f); if (err.textContent) return;
+    let id = slug(f.name), n = 2; while (drinks.some((x) => x.id === id)) id = `${slug(f.name)}-${n++}`;
+    const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+    try {
+      let image_url = null;
+      if (form.elements.photo.files[0]) image_url = await uploadPhoto(id, form.elements.photo.files[0]);
+      const row = { id, name: f.name, price: f.price, description_en: f.description_en || null, description_ar: f.description_ar || null, image_url, sort: (drinks.length + 1) * 10 };
+      const { error } = await sb.from("products").insert(row);
+      if (error) throw error;
+      form.reset(); $("#add-drink").open = false; toast(`${row.name} added to the menu`); await loadMenu();
+    } catch (e2) { err.textContent = "Couldn't add the drink: " + e2.message; }
+    finally { btn.disabled = false; }
+  });
+
+  // Add-ons
+  $("#addons-table").addEventListener("input", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr && e.target.matches("[data-f]")) tr.querySelector("[data-save]").disabled = false; });
+  $("#addons-table").addEventListener("change", async (e) => {
+    const tr = e.target.closest("tr[data-id]"); if (!tr || !e.target.matches("[data-quick]")) return;
+    const key = e.target.dataset.quick, val = e.target.hasAttribute("data-invert") ? !e.target.checked : e.target.checked;
+    if (!(await saveRow("addons", tr.dataset.id, { [key]: val }))) e.target.checked = !e.target.checked;
+  });
+  $("#addons-table").addEventListener("click", async (e) => {
+    const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+    const id = tr.dataset.id, a = addonsList.find((x) => x.id === id);
+    if (e.target.matches("[data-save]")) {
+      const f = readFields(tr);
+      if (!f.name) return toast("Enter a name.");
+      if (!(f.price >= 0) || f.price > 99) return toast("Enter a price between RM0 and RM99.");
+      f.name_ar = f.name_ar || null;
+      if (await saveRow("addons", id, f)) e.target.disabled = true;
+    }
+    if (e.target.matches("[data-delete]")) {
+      if (!confirm(`Delete the add-on "${a.name}"?`)) return;
+      const { error } = await sb.from("addons").delete().eq("id", id);
+      if (error) return toast("Couldn't delete: " + error.message);
+      addonsList = addonsList.filter((x) => x.id !== id); renderMenu(); toast("Add-on deleted");
+    }
+  });
+  $("#add-addon-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target.elements, name = f.name.value.trim(), price = Math.round(Number(f.price.value) * 100) / 100;
+    if (!name || !(price >= 0) || price > 99) return toast("Enter an add-on name and a price between RM0 and RM99.");
+    let id = slug(name), n = 2; while (addonsList.some((x) => x.id === id)) id = `${slug(name)}-${n++}`;
+    const { error } = await sb.from("addons").insert({ id, name, name_ar: f.name_ar.value.trim() || null, price, sort: (addonsList.length + 1) * 10 });
+    if (error) return toast("Couldn't add: " + error.message);
+    e.target.reset(); toast(`${name} added`); loadMenu();
+  });
 
   /* ---------- CSV export (opens in Excel / Google Sheets) ---------- */
   function csv(name, header, rows) {

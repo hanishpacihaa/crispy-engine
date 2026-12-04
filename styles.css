@@ -630,3 +630,9 @@ html[lang="en"] [data-only="ar"], html[lang="ar"] [data-only="en"] { display: no
   .tr-steps li { font-size: .78rem; }
 }
 .done-total { margin: 0; font-size: 1.1rem; color: var(--ink) !important; }
+
+/* Sold-out drinks */
+.menu-item.is-sold-out .menu-thumb img { filter: grayscale(1); opacity: .6; }
+.menu-item.is-sold-out h3, .menu-item.is-sold-out .menu-price { opacity: .55; }
+.add-btn.sold-out { background: var(--foam); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.add-btn.sold-out:hover { background: var(--foam); color: var(--muted); }

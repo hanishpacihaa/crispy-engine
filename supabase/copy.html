@@ -19,7 +19,7 @@
 </head>
 <body>
   <main>
-    <h1>CMC database setup</h1>
+    <h1 id="title">CMC database setup</h1>
     <p>Tap the button to copy the setup code, then go back to the Supabase SQL Editor and paste it into an <b>empty</b> query.</p>
     <button id="copy" disabled>Loading…</button>
     <p id="msg" role="status"></p>
@@ -28,7 +28,10 @@
   </main>
   <script>
     const btn = document.getElementById("copy"), box = document.getElementById("sql"), msg = document.getElementById("msg");
-    fetch("setup.sql?v=" + Date.now()).then((r) => r.text()).then((t) => {
+    const FILES = { setup: ["setup.sql", "CMC database setup"], menu: ["menu.sql", "CMC menu manager update"] };
+    const pick = FILES[new URLSearchParams(location.search).get("f")] || FILES.setup;
+    document.getElementById("title").textContent = pick[1]; document.title = pick[1];
+    fetch(pick[0] + "?v=" + Date.now()).then((r) => r.text()).then((t) => {
       box.value = t; btn.disabled = false;
       btn.textContent = "Copy setup code (" + t.trim().split("\n").length + " lines)";
     }).catch(() => { msg.textContent = "Couldn't load the code. Refresh the page."; msg.className = "bad"; });

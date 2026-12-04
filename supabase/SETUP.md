@@ -22,6 +22,10 @@ When it's done:
 2. Open `setup.sql` from this folder, copy **all** of it, and paste it in.
 3. Click **Run**. You should see "Success. No rows returned".
 
+## 2b. Menu manager (run after step 2)
+
+Open **coffeemakecozy.com/supabase/copy.html?f=menu**, tap **Copy**, paste into a new SQL Editor query and click **Run**. This lets the staff dashboard edit drinks, prices, photos and add-ons.
+
 ## 3. Add your team
 
 1. Open **Authentication → Sign In / Providers** (or **Authentication → Settings**) and turn **off** "Allow new users to sign up". Then only people you add can sign in.
@@ -68,4 +72,4 @@ Claude puts them in `config.js`, and the website switches over from WhatsApp to 
 
 - **Free plan limits:** 500 MB of data and 1 GB of photos, which is thousands of orders.
 - **Pausing:** if the project gets no activity for 7 days, Supabase pauses it and emails you. Open supabase.com and click **Restore project**. Regular orders keep it awake.
-- **Changing prices:** update them in `script.js` (what customers see) **and** in Supabase **Table Editor → products / addons** (what the order total uses). The database total is the one that counts.
+- **Changing the menu:** use the **Menu** tab in the staff dashboard. Prices, photos, sold out and new drinks update the website and the order totals together.

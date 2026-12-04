@@ -297,17 +297,19 @@
   function renderMenu() {
     const list = $("#menu-list");
     if (list) list.innerHTML = DRINKS.map((d) => `
-      <li class="menu-item">
-        <div class="menu-thumb"><img src="${d.img}" alt="" loading="lazy"></div>
+      <li class="menu-item${d.soldOut ? " is-sold-out" : ""}">
+        <div class="menu-thumb">${d.img ? `<img src="${esc(d.img)}" alt="" loading="lazy">` : ICON.cup}</div>
         <div>
           <h3><span dir="ltr">${esc(d.name)}</span>${d.signature ? ` <span class="badge">${esc(t("menu.best"))}</span>` : ""}</h3>
           <p>${esc(d.desc[lang])}</p>
         </div>
         <span class="menu-price">${rm(d.price)}</span>
-        <button type="button" class="add-btn" data-add="${d.id}" aria-label="${esc(t("menu.add"))}: ${esc(d.name)}">${esc(t("menu.add"))}</button>
+        ${d.soldOut
+          ? `<button type="button" class="add-btn sold-out" disabled>${esc(t("menu.soldOut"))}</button>`
+          : `<button type="button" class="add-btn" data-add="${esc(d.id)}" aria-label="${esc(t("menu.add"))}: ${esc(d.name)}">${esc(t("menu.add"))}</button>`}
       </li>`).join("");
     const addons = $("#addon-list");
-    if (addons) addons.innerHTML = ADDONS.map((a) => `<li>${esc(a.name[lang])}<b dir="ltr">+${rm(a.price)}</b></li>`).join("");
+    if (addons) addons.innerHTML = ADDONS.filter((a) => !a.soldOut).map((a) => `<li>${esc(a.name[lang])}<b dir="ltr">+${rm(a.price)}</b></li>`).join("");
   }
 
   /* ---------- Item dialog ---------- */
@@ -317,10 +319,11 @@
     const btn = e.target.closest("[data-add]");
     if (!btn) return;
     current = DRINKS.find((d) => d.id === btn.dataset.add);
+    if (!current || current.soldOut) return;
     qty = 1;
     $("#item-title").textContent = current.name;
     $("#item-desc").textContent = current.desc[lang];
-    $("#item-addons").innerHTML = ADDONS.map((a) => `
+    $("#item-addons").innerHTML = ADDONS.filter((a) => !a.soldOut).map((a) => `
       <label class="choice"><input type="checkbox" name="addon" value="${a.id}"> <span><strong>${esc(a.name[lang])}</strong></span><em dir="ltr">+${rm(a.price)}</em></label>`).join("");
     updateItemBtn();
     itemDialog.showModal();
@@ -690,6 +693,34 @@
   const toggle = $("#menu-toggle"), nav = $("#nav");
   toggle.addEventListener("click", () => { const o = nav.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(o)); });
   nav.addEventListener("click", (e) => { if (e.target.closest("a")) { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); } });
+
+  /* ---------- Live menu from the database ----------
+     Uses the last copy saved on this device first (instant), then refreshes. */
+  function applyMenu(m) {
+    if (!m || !Array.isArray(m.products) || !m.products.length) return false;
+    const drinks = m.products.filter((p) => p.active).map((p) => ({
+      id: p.id, name: p.name, price: Number(p.price), img: p.image_url || "", signature: !!p.signature, soldOut: !!p.sold_out,
+      desc: { en: p.description_en || "", ar: p.description_ar || p.description_en || "" },
+    }));
+    const addons = (m.addons || []).filter((a) => a.active).map((a) => ({
+      id: a.id, price: Number(a.price), soldOut: !!a.sold_out, name: { en: a.name, ar: a.name_ar || a.name },
+    }));
+    DRINKS.splice(0, DRINKS.length, ...drinks);
+    ADDONS.splice(0, ADDONS.length, ...addons);
+    // drop anything from the cart that's no longer on sale
+    const before = JSON.stringify(cart);
+    cart = cart.filter((l) => DRINKS.some((d) => d.id === l.id && !d.soldOut))
+      .map((l) => ({ ...l, addons: l.addons.filter((id) => ADDONS.some((a) => a.id === id && !a.soldOut)) }));
+    if (JSON.stringify(cart) !== before) { save(); toast(t("menu.cartChanged")); }
+    $$("[data-price]").forEach((el) => { const d = DRINKS.find((x) => x.id === el.dataset.price); if (d) el.textContent = rm(d.price); });
+    return true;
+  }
+  if (DB) {
+    applyMenu(store.get("cmc-menu", null));
+    B.fetchMenu().then((m) => {
+      if (applyMenu(m)) { store.set("cmc-menu", m); renderMenu(); renderCart(); }
+    }).catch(() => { /* keep the saved or built-in menu */ });
+  }
 
   $("#year").textContent = new Date().getFullYear();
   applyLang();

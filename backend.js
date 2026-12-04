@@ -58,8 +58,20 @@
     return data;
   }
 
+  // Public menu read, straight from the REST API (fast; no library download).
+  async function fetchMenu() {
+    const h = { apikey: cfg.supabaseKey, Authorization: `Bearer ${cfg.supabaseKey}` };
+    const get = (path) => fetch(`${cfg.supabaseUrl}/rest/v1/${path}`, { headers: h }).then((r) => { if (!r.ok) throw new Error("menu " + r.status); return r.json(); });
+    const [products, addons] = await Promise.all([
+      get("products?select=id,name,price,active,sold_out,signature,sort,description_en,description_ar,image_url&order=sort.asc,name.asc"),
+      get("addons?select=id,name,name_ar,price,active,sold_out,sort&order=sort.asc,name.asc"),
+    ]);
+    return { products, addons, at: Date.now() };
+  }
+
   window.CMC_BACKEND = {
     enabled,
+    fetchMenu,
     client,
     errKey,
     uploadProof,

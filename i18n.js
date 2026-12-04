@@ -166,6 +166,7 @@ window.CMC_I18N = {
     "how.s2tDb": "Place your order", "how.s2Db": "Tap Place order. You'll get an order number and can track its status on our website.",
     "how.s3Db": "Pay cash when you collect or when we deliver, or pay by DuitNow QR and upload your receipt.",
     "pay.dnDDb": "Scan our QR and upload your receipt when you order, or later on the tracking page.",
+    "menu.soldOut": "Sold out", "menu.cartChanged": "Your order was updated because a drink or add-on is no longer available.",
   },
 
   ar: {
@@ -326,5 +327,6 @@ window.CMC_I18N = {
     "how.s2tDb": "أكّد طلبك", "how.s2Db": "اضغط على «تأكيد الطلب»، وستحصل على رقم طلب يمكنك متابعة حالته من خلال موقعنا.",
     "how.s3Db": "ادفع نقدًا عند الاستلام أو التوصيل، أو ادفع عبر DuitNow QR وارفع صورة الإيصال.",
     "pay.dnDDb": "امسح رمز QR وارفع صورة الإيصال عند الطلب، أو لاحقًا من صفحة التتبّع.",
+    "menu.soldOut": "نفدت الكمية", "menu.cartChanged": "حُدِّث طلبك لأن أحد المشروبات أو الإضافات لم يعد متوفرًا.",
   },
 };

@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612040338">
-  <link rel="stylesheet" href="staff.css?v=202612040338">
+  <link rel="stylesheet" href="styles.css?v=202612040351">
+  <link rel="stylesheet" href="staff.css?v=202612040351">
 </head>
 <body class="staff">
   <header class="st-top">
@@ -73,6 +73,7 @@
         <button type="button" role="tab" data-tab="orders" aria-selected="true">Orders <span class="st-count" id="c-new"></span></button>
         <button type="button" role="tab" data-tab="customers" aria-selected="false">Customers</button>
         <button type="button" role="tab" data-tab="feedback" aria-selected="false">Feedback <span class="st-count" id="c-fb"></span></button>
+        <button type="button" role="tab" data-tab="menu" aria-selected="false">Menu</button>
       </nav>
 
       <div class="st-panel" id="p-orders">
@@ -103,6 +104,37 @@
         <div class="st-table-wrap"><table class="st-table" id="customers-table"></table></div>
       </div>
 
+      <div class="st-panel" id="p-menu" hidden>
+        <p class="st-menu-off" id="menu-off" hidden>The menu manager needs a one-time database update. Follow the steps Claude gave you (run <code>supabase/menu.sql</code> in the Supabase SQL Editor), then refresh this page.</p>
+        <div id="menu-on">
+          <div class="st-menu-head">
+            <h2>Drinks</h2>
+            <p>Changes appear on the website straight away. <b>Sold out</b> keeps the drink visible but stops orders. <b>Hide</b> removes it from the menu.</p>
+          </div>
+          <div class="st-list" id="drinks-list"></div>
+          <details class="st-card st-add" id="add-drink">
+            <summary>+ Add a new drink</summary>
+            <form id="add-drink-form" class="st-form st-form-grid" novalidate>
+              <label>Name (English)<input name="name" required maxlength="60" placeholder="Iced Matcha Latte"></label>
+              <label>Price (RM)<input name="price" type="number" inputmode="decimal" min="0" max="999" step="0.10" required placeholder="9.00"></label>
+              <label class="span2">Description (English)<input name="description_en" maxlength="300" placeholder="Matcha whisked with cold milk over ice."></label>
+              <label class="span2">Description (Arabic, optional)<input name="description_ar" maxlength="300" dir="rtl" lang="ar"></label>
+              <label class="span2">Photo (optional)<input name="photo" type="file" accept="image/*"></label>
+              <button type="submit" class="btn btn-primary">Add drink</button>
+              <p class="form-error" id="add-drink-error" role="alert"></p>
+            </form>
+          </details>
+          <div class="st-menu-head"><h2>Add-ons</h2></div>
+          <div class="st-table-wrap"><table class="st-table st-addons" id="addons-table"></table></div>
+          <form id="add-addon-form" class="st-addon-new" novalidate>
+            <input name="name" placeholder="New add-on (e.g. Whipped cream)" maxlength="40" required aria-label="Add-on name">
+            <input name="name_ar" placeholder="Arabic name (optional)" maxlength="60" dir="rtl" lang="ar" aria-label="Arabic name">
+            <input name="price" type="number" inputmode="decimal" min="0" max="99" step="0.10" placeholder="RM" required aria-label="Price">
+            <button type="submit" class="btn btn-ghost st-small">Add add-on</button>
+          </form>
+        </div>
+      </div>
+
       <div class="st-panel" id="p-feedback" hidden>
         <div class="st-filters">
           <div class="st-chips" id="fb-filter">
@@ -125,8 +157,8 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=202612040338"></script>
-  <script src="backend.js?v=202612040338"></script>
-  <script src="staff.js?v=202612040338"></script>
+  <script src="config.js?v=202612040351"></script>
+  <script src="backend.js?v=202612040351"></script>
+  <script src="staff.js?v=202612040351"></script>
 </body>
 </html>
