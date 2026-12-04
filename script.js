@@ -27,7 +27,7 @@
 
   const DRINKS = [
     { id: "buttercreme", name: "Iced Buttercreme Latte", price: 6, img: "assets/img/buttercreme-cup.jpg", signature: true,
-      desc: { en: "Espresso and cold milk under a thick, buttery cream top.", ar: "إسبريسو وحليب بارد تعلوهما طبقة كثيفة من كريمة الزبدة." } },
+      desc: { en: "Creamy and buttery with a gentle touch of espresso. Smooth, not bitter, so even non-coffee lovers enjoy it.", ar: "كريمي بنكهة الزبدة مع لمسة خفيفة من الإسبريسو. ناعمٌ وغير مُرّ، يحبّه حتى من لا يشربون القهوة عادةً." } },
     { id: "caramel", name: "Iced Caramel Latte", price: 7, img: "assets/img/caramel-latte.jpg",
       desc: { en: "Espresso, milk and rich caramel over ice.", ar: "إسبريسو وحليب وكراميل غني فوق الثلج." } },
     { id: "spanish", name: "Iced Spanish Latte", price: 7, img: "assets/img/spanish-latte.jpg",
@@ -330,6 +330,7 @@
     { id: "cozy", emoji: "🧸", picks: ["honey-cinnamon", "buttercreme", "spanish"] },
     { id: "treat", emoji: "✨", picks: ["buttercreme", "honey-cinnamon", "caramel"] },
     { id: "study", emoji: "📚", picks: ["caramel", "dirty", "spanish"], tip: "shot" },
+    { id: "nocoffee", emoji: "🥛", picks: ["buttercreme", "honey-cinnamon", "spanish"] },
   ];
   let moodChosen = null;
   function renderMood() {

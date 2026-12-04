@@ -27,7 +27,7 @@ update public.products p set
   description_en = coalesce(p.description_en, v.en), description_ar = coalesce(p.description_ar, v.ar),
   image_url = coalesce(p.image_url, v.img), signature = p.signature or v.sig, sort = case when p.sort = 100 then v.sort else p.sort end
 from (values
-  ('buttercreme', 'Espresso and cold milk under a thick, buttery cream top.', 'إسبريسو وحليب بارد تعلوهما طبقة كثيفة من كريمة الزبدة.', 'assets/img/buttercreme-cup.jpg', true, 10),
+  ('buttercreme', 'Creamy and buttery with a gentle touch of espresso. Smooth, not bitter, so even non-coffee lovers enjoy it.', 'كريمي بنكهة الزبدة مع لمسة خفيفة من الإسبريسو. ناعمٌ وغير مُرّ، يحبّه حتى من لا يشربون القهوة عادةً.', 'assets/img/buttercreme-cup.jpg', true, 10),
   ('caramel', 'Espresso, milk and rich caramel over ice.', 'إسبريسو وحليب وكراميل غني فوق الثلج.', 'assets/img/caramel-latte.jpg', false, 20),
   ('spanish', 'Espresso with sweetened condensed milk. Sweet and smooth.', 'إسبريسو مع الحليب المكثّف المحلّى. حلوٌ وناعم.', 'assets/img/spanish-latte.jpg', false, 30),
   ('honey-cinnamon', 'A honey drizzle and a dusting of cinnamon on soft foam.', 'رشّة من العسل وقليل من القرفة فوق رغوة ناعمة.', 'assets/img/honey-cinnamon-latte.jpg', false, 40),
