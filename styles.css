@@ -303,7 +303,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--forest); outline
 .form-error:empty { display: none; }
 .send-note { text-align: center; color: var(--muted); font-size: .88rem; margin: 12px 0 0; }
 
-.toast { position: fixed; z-index: 300; left: 50%; bottom: 90px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--espresso); color: var(--cream); padding: 12px 20px; border-radius: 999px; font-weight: 600; transition: opacity .2s, transform .2s; white-space: nowrap; }
+.toast { position: fixed; z-index: 300; left: 50%; bottom: 90px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--espresso); color: var(--cream); padding: 12px 20px; border-radius: 999px; font-weight: 600; transition: opacity .2s, transform .2s; white-space: nowrap; max-width: calc(100vw - 32px); }
+@media (max-width: 640px) { .toast { white-space: normal; text-align: center; width: max-content; border-radius: 18px; } }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -700,3 +701,11 @@ html[lang="en"] [data-only="ar"], html[lang="ar"] [data-only="en"] { display: no
 .music-app.apple svg { fill: #FA2D48; }
 .track-result .music { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .music-apps { animation: none; } }
+
+/* Closed: browse only */
+.closed-banner { background: var(--cream); border: 1.5px dashed var(--caramel); color: var(--ink); border-radius: var(--r-md); padding: 14px 18px; margin: 0 0 20px; font-weight: 600; text-align: center; }
+.add-btn.closed { background: var(--foam); border-color: var(--line); color: var(--muted); }
+.add-btn.closed:hover { background: var(--foam); color: var(--muted); }
+.ordering-closed .btn[data-add] { background: var(--foam); border-color: var(--line); color: var(--muted); }
+.closed-note { background: #FEF7E0; border: 1px solid #F3D9A4; border-radius: var(--r-sm); padding: 12px 14px; margin: 0 0 16px; font-weight: 600; font-size: .95rem; }
+#co-submit:disabled { opacity: .45; cursor: not-allowed; }

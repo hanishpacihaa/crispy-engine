@@ -119,8 +119,8 @@ window.CMC_I18N = {
 
     // Dynamic text
     today: "Today", tomorrow: "Tomorrow", tonight: "Tonight", asap: "As soon as possible",
-    openNow: "Open now. Last orders 12:45am", closedLate: "Closed now. We open again at 5pm. You can order ahead",
-    closedEarly: "Opens today at 5pm. You can order ahead", lastOrderPassed: "Last orders have closed. We open again at 5pm. You can order ahead",
+    openNow: "Open now. Last orders 12:45am", closedLate: "Closed now. Ordering opens at 5pm",
+    closedEarly: "Closed now. Ordering opens today at 5pm", lastOrderPassed: "Last orders have closed. Ordering opens again at 5pm",
     added: "Added to your order", freeLine: "Free with Buy 3 promo", freeTag: "FREE", remove: "Remove",
     hintMore: (n) => `Add ${n} more drink${n > 1 ? "s" : ""} to get a free Buttercreme Latte.`,
     hintGot: (n) => `Buy 3 promo: ${n} free Buttercreme Latte${n > 1 ? "s" : ""} added.`,
@@ -166,6 +166,10 @@ window.CMC_I18N = {
     "how.s2tDb": "Place your order", "how.s2Db": "Tap Place order. You'll get an order number and can track its status on our website.",
     "how.s3Db": "Pay cash when you collect or when we deliver, or pay by DuitNow QR and upload your receipt.",
     "pay.dnDDb": "Scan our QR and upload your receipt when you order, or later on the tracking page.",
+    "closed.banner": "We're closed right now. Have a look around, ordering opens at 5pm. ☕",
+    "closed.btn": "Opens at 5pm",
+    "closed.toast": "We're closed right now. Ordering opens at 5pm, see you then! ☕",
+    "closed.cart": "We're closed right now, so orders can't be sent yet. Ordering opens at 5pm, and your drinks will stay in your cart.",
     "menu.soldOut": "Sold out", "menu.cartChanged": "Your order was updated because a drink or add-on is no longer available.",
     "music.line": "Sip slowly. We've picked the soundtrack.", "music.cta": "Listen now",
     "done.waShort": "WhatsApp us", "nt.btnShort": "Notify me", "nt.onShort": "We'll notify you",
@@ -299,8 +303,8 @@ window.CMC_I18N = {
     "co.langNote": "تصلنا رسالة الطلب باللغة الإنجليزية ليتمكّن فريقنا من تجهيزه بسرعة.",
 
     today: "اليوم", tomorrow: "غدًا", tonight: "الليلة", asap: "في أقرب وقت ممكن",
-    openNow: "مفتوح الآن. آخر موعد للطلب 12:45 بعد منتصف الليل", closedLate: "مغلق الآن. نفتح مجددًا الساعة 5 مساءً، ويمكنك الطلب مسبقًا",
-    closedEarly: "نفتح اليوم الساعة 5 مساءً، ويمكنك الطلب مسبقًا", lastOrderPassed: "انتهى وقت استقبال الطلبات. نفتح مجددًا الساعة 5 مساءً، ويمكنك الطلب مسبقًا",
+    openNow: "مفتوح الآن. آخر موعد للطلب 12:45 بعد منتصف الليل", closedLate: "مغلق الآن. يبدأ استقبال الطلبات الساعة 5 مساءً",
+    closedEarly: "مغلق الآن. يبدأ استقبال الطلبات اليوم الساعة 5 مساءً", lastOrderPassed: "انتهى وقت استقبال الطلبات. نستقبل الطلبات مجددًا الساعة 5 مساءً",
     added: "أُضيف إلى طلبك", freeLine: "مجانًا ضمن عرض «اشترِ 3»", freeTag: "مجانًا", remove: "إزالة",
     hintMore: (n) => n === 1 ? "أضف مشروبًا واحدًا آخر لتحصل على Buttercreme Latte مجانًا."
       : n === 2 ? "أضف مشروبين آخرين لتحصل على Buttercreme Latte مجانًا."
@@ -350,6 +354,10 @@ window.CMC_I18N = {
     "how.s2tDb": "أكّد طلبك", "how.s2Db": "اضغط على «تأكيد الطلب»، وستحصل على رقم طلب يمكنك متابعة حالته من خلال موقعنا.",
     "how.s3Db": "ادفع نقدًا عند الاستلام أو التوصيل، أو ادفع عبر DuitNow QR وارفع صورة الإيصال.",
     "pay.dnDDb": "امسح رمز QR وارفع صورة الإيصال عند الطلب، أو لاحقًا من صفحة التتبّع.",
+    "closed.banner": "نحن مغلقون الآن. تصفّح القائمة كما تشاء، ويبدأ استقبال الطلبات الساعة 5 مساءً. ☕",
+    "closed.btn": "نفتح الساعة 5 م",
+    "closed.toast": "نحن مغلقون الآن. يبدأ استقبال الطلبات الساعة 5 مساءً، نراك قريبًا! ☕",
+    "closed.cart": "نحن مغلقون الآن، لذا لا يمكن إرسال الطلبات بعد. يبدأ استقبال الطلبات الساعة 5 مساءً، وستبقى مشروباتك في سلّتك.",
     "menu.soldOut": "نفدت الكمية", "menu.cartChanged": "حُدِّث طلبك لأن أحد المشروبات أو الإضافات لم يعد متوفرًا.",
     "music.line": "ارتشف بهدوء، فقد اخترنا لك الأنغام.", "music.cta": "استمع الآن",
     "done.waShort": "راسلنا عبر واتساب", "nt.btnShort": "نبّهني", "nt.onShort": "سننبّهك",

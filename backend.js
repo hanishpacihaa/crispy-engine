@@ -26,7 +26,7 @@
 
   // Turn server messages into translation keys the site understands.
   const KNOWN = [
-    [/valid Malaysian phone/i, "errPhone"], [/your name/i, "errName"], [/delivery address/i, "errAddress"],
+    [/closed now/i, "closed.toast"], [/valid Malaysian phone/i, "errPhone"], [/your name/i, "errName"], [/delivery address/i, "errAddress"],
     [/empty/i, "cart.empty"], [/no longer available/i, "err.unavailable"], [/over 60 drinks/i, "err.tooMany"],
   ];
   function errKey(err) {

@@ -89,3 +89,9 @@ Claude puts them in `config.js`, and the website switches over from WhatsApp to 
 - **Free plan limits:** 500 MB of data and 1 GB of photos, which is thousands of orders.
 - **Pausing:** if the project gets no activity for 7 days, Supabase pauses it and emails you. Open supabase.com and click **Restore project**. Regular orders keep it awake.
 - **Changing the menu:** use the **Menu** tab in the staff dashboard. Prices, photos, sold out and new drinks update the website and the order totals together.
+
+## Ordering hours (orders only 5pm to 12:45am)
+
+Run `supabase/ordering-hours.sql` once in the SQL Editor (or open `coffeemakecozy.com/supabase/copy.html?f=hours` and tap Copy).
+The database then refuses any order placed outside opening hours, even if someone gets around the website.
+To change the hours later, edit `open_time` / `last_order_time` in the `shop_settings` table, and the times at the top of `script.js`.

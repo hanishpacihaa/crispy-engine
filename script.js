@@ -93,6 +93,8 @@
   }
   // Minutes since midnight, but 12am–5am count as the end of the previous night (e.g. 12:30am = 1470).
   const bizNow = () => { const n = klNow(); return n < DAY_START ? n + 1440 : n; };
+  // Orders are only taken between opening and last orders (the database checks this too).
+  const isOpen = () => { const n = bizNow(); return n >= OPEN_MIN && n <= LAST_ORDER_MIN; };
   // After midnight, the "next business day" (opening at 5pm) is today's date.
   const dayKey = (v) => (v === "tomorrow" && klNow() < DAY_START ? "today" : v);
   function fmtTime(min, L = lang) {
@@ -230,6 +232,7 @@
       <form id="checkout" novalidate>
         <ul class="cart-lines" id="cart-lines"></ul>
         <p class="promo-hint" id="promo-hint"></p>
+        <p class="closed-note" id="closed-note" hidden></p>
         <fieldset class="opts">
           <legend data-i18n="co.how">Pickup or delivery</legend>
           <label class="choice"><input type="radio" name="mode" value="pickup" checked> <span><strong data-i18n="co.pickup">Pickup</strong><small data-i18n="addr">Mahallah Zaid bin Harithah</small></span><em>RM0</em></label>
@@ -317,11 +320,17 @@
   $$(".lang button").forEach((b) => b.addEventListener("click", () => { lang = b.dataset.lang; store.set("cmc-lang", lang); applyLang(); }));
 
   /* ---------- Open status ---------- */
+  let wasOpen = null;
   function updateStatus() {
-    const now = bizNow();
+    const now = bizNow(), open = isOpen();
     const el = $("#open-status"), txt = $("#open-status-text");
-    el.classList.toggle("is-open", now >= OPEN_MIN && now <= LAST_ORDER_MIN);
+    el.classList.toggle("is-open", open);
     txt.textContent = now < OPEN_MIN ? t("closedEarly") : now <= LAST_ORDER_MIN ? t("openNow") : now < CLOSE_MIN ? t("lastOrderPassed") : t("closedLate");
+    document.body.classList.toggle("ordering-closed", !open);
+    const banner = $("#closed-banner");
+    if (banner) { banner.hidden = open; banner.textContent = t("closed.banner"); }
+    if (wasOpen !== null && wasOpen !== open) { renderMenu(); buildTimes(); renderCart(); }   // opened or closed while the page is open
+    wasOpen = open;
   }
 
   /* ---------- Menu (menu page) ---------- */
@@ -337,6 +346,7 @@
         <span class="menu-price">${rm(d.price)}</span>
         ${d.soldOut
           ? `<button type="button" class="add-btn sold-out" disabled>${esc(t("menu.soldOut"))}</button>`
+          : !isOpen() ? `<button type="button" class="add-btn closed" data-add="${esc(d.id)}" aria-label="${esc(t("closed.btn"))}: ${esc(d.name)}">${esc(t("closed.btn"))}</button>`
           : `<button type="button" class="add-btn" data-add="${esc(d.id)}" aria-label="${esc(t("menu.add"))}: ${esc(d.name)}">${esc(t("menu.add"))}</button>`}
       </li>`).join("");
     renderMood();
@@ -393,6 +403,7 @@
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-add]");
     if (!btn) return;
+    if (!isOpen()) { toast(t("closed.toast")); return; }
     current = DRINKS.find((d) => d.id === btn.dataset.add);
     if (!current || current.soldOut) return;
     qty = 1;
@@ -452,7 +463,10 @@
     $("#fab").hidden = count === 0;
     document.body.classList.toggle("has-fab", count > 0);
     $("#fab-total").textContent = rm(total);
-    const done = !$("#order-done").hidden;
+    const done = !$("#order-done").hidden, open = isOpen();
+    const cn = $("#closed-note"); cn.hidden = open; cn.textContent = t("closed.cart");
+    const go = $("#co-submit"); if (go) go.disabled = !open;
+    const when = $("#day") && $("#day").closest("fieldset"); if (when) when.hidden = !open;
     $("#cart-empty").hidden = count > 0 || done;
     $("#checkout").hidden = count === 0 || done;
     const freeName = DRINKS.find((d) => d.id === FREE_ITEM).name;
@@ -507,7 +521,7 @@
     const daySel = $("#day"), timeSel = $("#time");
     const now = bizNow();
     const prevDay = daySel.value, prevTime = timeSel.value;
-    daySel.innerHTML = (now <= LAST_ORDER_MIN ? `<option value="today">${esc(t(klNow() < DAY_START ? "tonight" : "today"))}</option>` : "") + `<option value="tomorrow">${esc(t(dayKey("tomorrow")))}</option>`;
+    daySel.innerHTML = isOpen() ? `<option value="today">${esc(t(klNow() < DAY_START ? "tonight" : "today"))}</option>` : "";
     if (keepDay !== false && [...daySel.options].some((o) => o.value === prevDay)) daySel.value = prevDay;
     const isToday = daySel.value === "today";
     const start = isToday ? Math.max(OPEN_MIN, Math.ceil((now + PREP_MIN) / SLOT_STEP) * SLOT_STEP) : OPEN_MIN;
@@ -531,6 +545,7 @@
     if (mode !== "pickup" && !f.address.value.trim()) return fail(f.address, t("errAddress"));
     if (!f.time.value) return fail(f.time, t("errTime"));
     err.textContent = "";
+    if (!isOpen()) return fail(null, t("closed.toast"));
     if (DB) return placeOnSite(f, mode, fail);
 
     const day = f.day.value === "today" && klNow() < DAY_START ? "Tonight" : dayKey(f.day.value) === "today" ? "Today" : "Tomorrow";
