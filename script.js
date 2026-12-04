@@ -317,9 +317,52 @@
           ? `<button type="button" class="add-btn sold-out" disabled>${esc(t("menu.soldOut"))}</button>`
           : `<button type="button" class="add-btn" data-add="${esc(d.id)}" aria-label="${esc(t("menu.add"))}: ${esc(d.name)}">${esc(t("menu.add"))}</button>`}
       </li>`).join("");
+    renderMood();
     const addons = $("#addon-list");
     if (addons) addons.innerHTML = ADDONS.filter((a) => !a.soldOut).map((a) => `<li>${esc(a.name[lang])}<b dir="ltr">+${rm(a.price)}</b></li>`).join("");
   }
+
+  /* ---------- "What's your mood today?" ---------- */
+  // Each mood suggests drinks in order of preference (skips sold-out or hidden ones).
+  const MOODS = [
+    { id: "boost", emoji: "😴", picks: ["dirty", "caramel", "buttercreme"] },
+    { id: "sweet", emoji: "🍬", picks: ["spanish", "caramel", "buttercreme"] },
+    { id: "cozy", emoji: "🧸", picks: ["honey-cinnamon", "buttercreme", "spanish"] },
+    { id: "treat", emoji: "✨", picks: ["buttercreme", "honey-cinnamon", "caramel"] },
+    { id: "study", emoji: "📚", picks: ["caramel", "dirty", "spanish"], tip: "shot" },
+  ];
+  let moodChosen = null;
+  function renderMood() {
+    const chips = $("#mood-chips"); if (!chips) return;
+    chips.innerHTML = MOODS.map((m) => `<button type="button" class="mood-chip" data-mood="${m.id}" aria-pressed="${m.id === moodChosen}"><span aria-hidden="true">${m.emoji}</span> ${esc(t("mood." + m.id))}</button>`).join("");
+    const box = $("#mood-result");
+    const mood = MOODS.find((m) => m.id === moodChosen);
+    if (!mood) { box.hidden = true; return; }
+    const d = mood.picks.map((id) => DRINKS.find((x) => x.id === id && !x.soldOut)).find(Boolean) || DRINKS.find((x) => !x.soldOut);
+    if (!d) { box.hidden = true; return; }
+    const tipAddon = mood.tip && ADDONS.find((a) => a.id === mood.tip && !a.soldOut);
+    box.innerHTML = `
+      <div class="mood-photo">${d.img ? `<img src="${esc(d.img)}" alt="">` : ICON.cup}</div>
+      <div class="mood-copy">
+        <p class="mood-kicker">${esc(t("mood.pick"))}</p>
+        <h3 dir="ltr">${esc(d.name)}</h3>
+        <p class="mood-msg">${esc(t("moodmsg." + mood.id + (mood.picks[0] === d.id ? "" : "Alt")))}</p>
+        ${tipAddon ? `<p class="mood-tip">💡 ${esc(t("mood.tipShot"))} <b dir="ltr">+${rm(tipAddon.price)}</b></p>` : ""}
+        <div class="mood-buy"><span class="menu-price">${rm(d.price)}</span>
+          <button type="button" class="btn btn-primary" data-add="${esc(d.id)}">${esc(t("menu.add"))}</button></div>
+      </div>`;
+    box.hidden = false;
+  }
+  document.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-mood]"); if (!chip) return;
+    moodChosen = moodChosen === chip.dataset.mood ? null : chip.dataset.mood;
+    renderMood();
+    if (moodChosen) {
+      const box = $("#mood-result");
+      box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop");
+      if (box.getBoundingClientRect().bottom > innerHeight) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
 
   /* ---------- Item dialog ---------- */
   const itemDialog = $("#item-dialog");
