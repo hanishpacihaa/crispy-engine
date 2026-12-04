@@ -27,6 +27,7 @@
     sb.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") return show("v-reset");
       if (event === "SIGNED_OUT") { teardown(); show("v-login"); $("#st-user").hidden = true; }
+      if (event === "TOKEN_REFRESHED" && session) sb.realtime.setAuth(session.access_token);
     });
     const { data } = await sb.auth.getSession();
     if (location.hash.includes("type=recovery")) return show("v-reset");
@@ -86,35 +87,107 @@
     if (error) return toast("Couldn't load feedback: " + error.message);
     feedback = data;
   }
-  function subscribe() {
+  /* ---------- Live updates ----------
+     1) Realtime feed (instant). The signed-in token is handed to the feed
+        before subscribing, otherwise the database treats it as a stranger.
+     2) Backup check every 15 seconds, so no order is missed if the feed drops
+        (e.g. iPad screen sleeps, Wi-Fi changes). */
+  const seen = new Set();
+  let pollTimer = null, liveState = "connecting";
+  function setLive(state) {
+    liveState = state;
+    const el = $("#st-live"); if (!el) return;
+    el.className = "st-live " + state;
+    el.textContent = state === "on" ? "Live: new orders appear instantly" : state === "connecting" ? "Connecting…" : "Checking for new orders every 15 seconds";
+  }
+  async function subscribe() {
     teardown();
+    orders.forEach((o) => seen.add(o.id));
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) sb.realtime.setAuth(session.access_token);
+    setLive("connecting");
     channel = sb.channel("cmc-staff")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (p) => {
-        if (p.eventType === "INSERT") { orders.unshift(p.new); notify(p.new); }
+        if (p.eventType === "INSERT") addOrder(p.new);
         else if (p.eventType === "UPDATE") { const i = orders.findIndex((o) => o.id === p.new.id); if (i > -1) orders[i] = p.new; }
         else if (p.eventType === "DELETE") orders = orders.filter((o) => o.id !== p.old.id);
         renderAll();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "feedback" }, (p) => {
-        if (p.eventType === "INSERT") { feedback.unshift(p.new); toast("New feedback received"); }
+        if (p.eventType === "INSERT" && !feedback.some((f) => f.id === p.new.id)) { feedback.unshift(p.new); toast("New feedback received"); }
         else if (p.eventType === "UPDATE") { const i = feedback.findIndex((f) => f.id === p.new.id); if (i > -1) feedback[i] = p.new; }
         else if (p.eventType === "DELETE") feedback = feedback.filter((f) => f.id !== p.old.id);
         renderAll();
       })
-      .subscribe();
-    // Refresh when the phone wakes up, in case live updates were paused.
+      .subscribe((status) => setLive(status === "SUBSCRIBED" ? "on" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED" ? "backup" : liveState));
+    pollTimer = setInterval(poll, 15000);
     document.addEventListener("visibilitychange", onVisible);
   }
-  async function onVisible() { if (!document.hidden && sb) { await Promise.all([loadOrders(), loadFeedback()]); renderAll(); } }
-  function teardown() { if (channel) { sb.removeChannel(channel); channel = null; } document.removeEventListener("visibilitychange", onVisible); }
+  function addOrder(o) {
+    if (seen.has(o.id)) return false;
+    seen.add(o.id); orders.unshift(o); notify(o); return true;
+  }
+  async function poll() {
+    if (document.hidden || !sb) return;
+    const [{ data: os }, { data: fs }] = await Promise.all([
+      sb.from("orders").select("*").order("created_at", { ascending: false }).limit(50),
+      sb.from("feedback").select("*").order("created_at", { ascending: false }).limit(50),
+    ]);
+    let changed = false;
+    (os || []).slice().reverse().forEach((o) => {
+      if (addOrder(o)) changed = true;
+      else { const i = orders.findIndex((x) => x.id === o.id); if (i > -1 && orders[i].updated_at !== o.updated_at) { orders[i] = o; changed = true; } }
+    });
+    (fs || []).slice().reverse().forEach((f) => {
+      const i = feedback.findIndex((x) => x.id === f.id);
+      if (i === -1) { feedback.unshift(f); toast("New feedback received"); changed = true; }
+      else if (feedback[i].followed_up !== f.followed_up) { feedback[i] = f; changed = true; }
+    });
+    if (changed) { orders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); feedback.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); renderAll(); }
+  }
+  async function onVisible() { if (!document.hidden && sb) { await poll(); keepAwake(); } }
+  function teardown() {
+    if (channel) { sb.removeChannel(channel); channel = null; }
+    clearInterval(pollTimer); pollTimer = null;
+    document.removeEventListener("visibilitychange", onVisible);
+  }
 
-  let audioCtx;
-  function notify(o) {
-    toast(`New order ${o.code} from ${o.name} · ${rm(o.total)}`);
+  /* ---------- Sound + keep the screen on ----------
+     Safari only allows sound after a tap, so the first tap anywhere unlocks it. */
+  let audioCtx = null, soundOn = false, wakeLock = null;
+  function chime() {
+    if (!audioCtx || !soundOn) return;
+    const t0 = audioCtx.currentTime;
+    [[660, 0], [880, 0.18], [1100, 0.36]].forEach(([f, d]) => {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.35, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.35);
+      osc.connect(g).connect(audioCtx.destination); osc.start(t0 + d); osc.stop(t0 + d + 0.4);
+    });
+  }
+  async function keepAwake() {
+    try { if ("wakeLock" in navigator && soundOn && !document.hidden) wakeLock = await navigator.wakeLock.request("screen"); } catch { /* not supported */ }
+  }
+  function updateSoundBtn() {
+    const b = $("#st-sound"); if (!b) return;
+    b.textContent = soundOn ? "🔔 Sound on" : "🔕 Tap to turn on sound";
+    b.classList.toggle("on", soundOn);
+  }
+  async function unlockSound(test) {
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      [660, 880].forEach((f, i) => { const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.frequency.value = f; g.gain.setValueAtTime(0.15, audioCtx.currentTime + i * 0.18); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.18 + 0.25); osc.connect(g).connect(audioCtx.destination); osc.start(audioCtx.currentTime + i * 0.18); osc.stop(audioCtx.currentTime + i * 0.18 + 0.3); });
-    } catch { /* sound is optional */ }
+      if (audioCtx.state !== "running") await audioCtx.resume();
+      soundOn = true; updateSoundBtn(); keepAwake();
+      if (test) chime();
+    } catch { /* sound not available */ }
+  }
+  $("#st-sound").addEventListener("click", () => { if (soundOn) { soundOn = false; updateSoundBtn(); try { wakeLock && wakeLock.release(); } catch {} } else unlockSound(true); });
+  document.addEventListener("pointerdown", () => { if (!soundOn && !audioCtx) unlockSound(false); }, { once: true, capture: true });
+
+  function notify(o) {
+    toast(`🔔 New order ${o.code} from ${o.name} · ${rm(o.total)}`);
+    chime();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
 
   /* ---------- Render ---------- */
