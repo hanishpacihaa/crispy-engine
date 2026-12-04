@@ -7,11 +7,15 @@
   <title>Staff dashboard | Coffee Make Cozy</title>
   <meta name="theme-color" content="#2E4A31">
   <link rel="icon" href="assets/img/mark-green.png" type="image/png">
+  <link rel="manifest" href="staff.webmanifest">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CMC Staff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612040539">
-  <link rel="stylesheet" href="staff.css?v=202612040539">
+  <link rel="stylesheet" href="styles.css?v=202612040605">
+  <link rel="stylesheet" href="staff.css?v=202612040605">
 </head>
 <body class="staff">
   <header class="st-top">
@@ -66,8 +70,12 @@
     <section id="v-app" hidden>
       <div class="st-bar">
         <p class="st-live connecting" id="st-live" role="status">Connecting…</p>
-        <button type="button" class="st-sound" id="st-sound">🔕 Tap to turn on sound</button>
+        <div class="st-bar-right">
+          <button type="button" class="st-sound" id="st-alerts" hidden>🔔 Turn on order alerts</button>
+          <button type="button" class="st-sound" id="st-sound">🔕 Tap to turn on sound</button>
+        </div>
       </div>
+      <p class="st-alert-tip" id="st-alert-tip" hidden></p>
       <div class="st-stats" id="st-stats"></div>
       <nav class="st-tabs" role="tablist">
         <button type="button" role="tab" data-tab="orders" aria-selected="true">Orders <span class="st-count" id="c-new"></span></button>
@@ -157,8 +165,8 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=202612040539"></script>
-  <script src="backend.js?v=202612040539"></script>
-  <script src="staff.js?v=202612040539"></script>
+  <script src="config.js?v=202612040605"></script>
+  <script src="backend.js?v=202612040605"></script>
+  <script src="staff.js?v=202612040605"></script>
 </body>
 </html>

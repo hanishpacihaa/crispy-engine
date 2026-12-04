@@ -4,6 +4,8 @@
 //
 // • { action: "public_key" }  → anyone: returns the public key phones need to sign up.
 // • { action: "notify", code } → staff only: sends a phone alert about that order's status.
+// • { action: "staff_check" }   → anyone (called after an order or feedback is sent): alerts all staff
+//   phones about new orders/feedback from the last 15 minutes, once each.
 // The alert keys are created on first use and stored in public.push_config (server-only).
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -57,6 +59,48 @@ Deno.serve(async (req) => {
     const cfg = await keys(admin);
 
     if (body.action === "public_key") return json({ publicKey: cfg.public_key });
+
+    if (body.action === "staff_check") {
+      const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+      // Mark-and-fetch in one step, so each order/feedback alerts the team only once.
+      const { data: newOrders } = await admin.from("orders").update({ staff_alerted: true })
+        .eq("staff_alerted", false).gt("created_at", since)
+        .select("code, name, total, drink_count, free_drinks, mode, pickup_time, payment");
+      const { data: newFeedback } = await admin.from("feedback").update({ staff_alerted: true })
+        .eq("staff_alerted", false).gt("created_at", since)
+        .select("type, rating, message, name");
+      const alerts: { title: string; body: string; tag: string }[] = [];
+      for (const o of newOrders ?? []) {
+        const drinks = o.drink_count + (o.free_drinks ? ` + ${o.free_drinks} free` : "");
+        alerts.push({
+          title: `🛎️ New order ${o.code}`,
+          body: `${o.name} · ${drinks} drink${o.drink_count + o.free_drinks > 1 ? "s" : ""} · RM${Number(o.total).toFixed(2).replace(/\.00$/, "")} · ${o.mode === "pickup" ? "Pickup" : "Delivery"}${o.pickup_time ? " · " + o.pickup_time : ""}${o.payment === "duitnow" ? " · DuitNow" : ""}`,
+          tag: o.code,
+        });
+      }
+      for (const f of newFeedback ?? []) {
+        alerts.push({
+          title: `💬 New feedback${f.rating ? " " + "★".repeat(f.rating) : ""}`,
+          body: `${f.name ? f.name + ": " : ""}${String(f.message).slice(0, 120)}`,
+          tag: "feedback-" + Date.now(),
+        });
+      }
+      if (!alerts.length) return json({ sent: 0 });
+      const { data: staffSubs } = await admin.from("staff_push_subscriptions").select("*");
+      webpush.setVapidDetails(cfg.subject, cfg.public_key, cfg.private_key);
+      let sent = 0;
+      for (const a of alerts) {
+        const payload = JSON.stringify({ ...a, url: `${SITE}/staff.html` });
+        for (const s of staffSubs ?? []) {
+          try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 1800, urgency: "high" }); sent++; }
+          catch (e) {
+            const code = (e as { statusCode?: number }).statusCode;
+            if (code === 404 || code === 410) await admin.from("staff_push_subscriptions").delete().eq("id", s.id);
+          }
+        }
+      }
+      return json({ sent, alerts: alerts.length });
+    }
 
     if (body.action !== "notify" || typeof body.code !== "string") return json({ error: "bad request" }, 400);
 

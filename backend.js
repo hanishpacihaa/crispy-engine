@@ -78,10 +78,21 @@
     return (await r.json()).publicKey;
   }
 
+  function staffCheck() {
+    try {
+      fetch(`${cfg.supabaseUrl}/functions/v1/notify-order`, {
+        method: "POST", keepalive: true,
+        headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${cfg.supabaseKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "staff_check" }),
+      }).catch(() => {});
+    } catch { /* alerts are optional */ }
+  }
+
   window.CMC_BACKEND = {
     enabled,
     fetchMenu,
     pushPublicKey,
+    staffCheck,
     savePush: (code, last4, sub) => rpc("save_push_subscription", { p_code: code, p_last4: last4, p_sub: sub }),
     client,
     errKey,

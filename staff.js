@@ -71,6 +71,7 @@
     $("#st-email").textContent = session?.user?.email || "";
     if (error || !ok) return show("v-denied");
     show("v-app");
+    refreshAlertsBtn();
     await Promise.all([loadOrders(), loadFeedback()]);
     renderAll();
     subscribe();
@@ -183,6 +184,55 @@
   }
   $("#st-sound").addEventListener("click", () => { if (soundOn) { soundOn = false; updateSoundBtn(); try { wakeLock && wakeLock.release(); } catch {} } else unlockSound(true); });
   document.addEventListener("pointerdown", () => { if (!soundOn && !audioCtx) unlockSound(false); }, { once: true, capture: true });
+
+  /* ---------- Order alerts on this phone (even when the dashboard is closed) ---------- */
+  const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const STANDALONE = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const b64ToBytes = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
+  const alertsBtn = $("#st-alerts"), alertTip = $("#st-alert-tip");
+  async function currentSub() {
+    if (!PUSH_OK) return null;
+    const reg = await navigator.serviceWorker.getRegistration("sw.js") || await navigator.serviceWorker.getRegistration();
+    return reg ? reg.pushManager.getSubscription() : null;
+  }
+  async function refreshAlertsBtn() {
+    alertTip.hidden = true;
+    if (IOS && !STANDALONE) {
+      alertsBtn.hidden = false; alertsBtn.classList.remove("on"); alertsBtn.textContent = "🔔 Order alerts on this phone";
+      return;
+    }
+    if (!PUSH_OK) { alertsBtn.hidden = true; return; }
+    alertsBtn.hidden = false;
+    const on = Notification.permission === "granted" && !!(await currentSub()) && localStorage.getItem("cmc-staff-alerts") === "on";
+    alertsBtn.classList.toggle("on", on);
+    alertsBtn.textContent = on ? "🔔 Order alerts on" : "🔔 Turn on order alerts";
+  }
+  alertsBtn.addEventListener("click", async () => {
+    if (IOS && !STANDALONE) {
+      alertTip.hidden = !alertTip.hidden;
+      alertTip.textContent = "On iPhone/iPad: tap Share, then \"Add to Home Screen\". Open CMC Staff from your Home Screen, sign in, and tap this button again.";
+      return;
+    }
+    if (alertsBtn.classList.contains("on")) {               // turn off
+      const sub = await currentSub();
+      if (sub) { await sb.rpc("remove_staff_push", { p_endpoint: sub.endpoint }); }
+      localStorage.removeItem("cmc-staff-alerts"); toast("Order alerts turned off on this device"); return refreshAlertsBtn();
+    }
+    alertsBtn.disabled = true; alertsBtn.textContent = "Turning on…";
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw new Error(perm === "denied" ? "Notifications are blocked. Allow them for this site in your phone settings." : "Notifications weren't allowed.");
+      const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+      const key = await B.pushPublicKey();
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+      const { data: ok, error } = await sb.rpc("save_staff_push", { p_sub: sub.toJSON() });
+      if (error || !ok) throw new Error(error ? error.message : "Couldn't save this device.");
+      localStorage.setItem("cmc-staff-alerts", "on");
+      toast("✓ Order alerts are on. New orders will pop up on this device.");
+    } catch (e) { alertTip.hidden = false; alertTip.textContent = e.message || "Couldn't turn on alerts. Please try again."; }
+    finally { alertsBtn.disabled = false; refreshAlertsBtn(); }
+  });
 
   function notify(o) {
     toast(`🔔 New order ${o.code} from ${o.name} · ${rm(o.total)}`);

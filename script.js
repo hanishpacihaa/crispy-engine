@@ -587,6 +587,7 @@
       store.set("cmc-orders", mine.slice(0, 10));
       store.set("cmc-details", { name: f.name.value, phone: f.phone.value, address: f.address.value });
       cart = []; save(); renderCart();
+      B.staffCheck();
       showDone(res.code, last4, res.total);
     } catch (e2) {
       fail(null, t(e2.key || B.errKey(e2)));
@@ -659,6 +660,7 @@
             type: f.type.value, rating: f.rating.value ? Number(f.rating.value) : null, message: f.message.value.trim().slice(0, 2000),
             name: f.fbname.value.trim().slice(0, 80) || null, contact: f.fbcontact.value.trim().slice(0, 120) || null, lang,
           });
+          B.staffCheck();
           fb.hidden = true; $("#fb-done").hidden = false; $("#fb-done").focus();
         } catch (e2) { $("#fb-error").textContent = t(B.errKey(e2)); }
         finally { btn.disabled = false; }

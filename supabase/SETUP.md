@@ -36,6 +36,12 @@ Open **coffeemakecozy.com/supabase/copy.html?f=menu**, tap **Copy**, paste into 
 
 Customers can then tap **Notify me** after ordering. Staff changing an order to Confirmed, Ready or Cancelled sends the alert automatically, and the order card also shows a one-tap WhatsApp update button.
 
+## 2d. Order alerts on staff phones (optional, after 2c)
+
+1. Open **coffeemakecozy.com/supabase/copy.html?f=staff**, copy it, and run it in a new SQL Editor query.
+2. In **Edge Functions → notify-order → Code**, replace the code with **coffeemakecozy.com/supabase/copy.html?f=function** and click **Deploy**.
+3. On each staff phone: open the dashboard (on iPhone, from the Home Screen icon), sign in, and tap **🔔 Turn on order alerts**.
+
 ## 3. Add your team
 
 1. Open **Authentication → Sign In / Providers** (or **Authentication → Settings**) and turn **off** "Allow new users to sign up". Then only people you add can sign in.

@@ -18,8 +18,9 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = event.notification.data && event.notification.data.url || "track.html";
+  const page = new URL(url, self.location.href).pathname;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
-    for (const w of wins) if (w.url.includes("track.html") && "focus" in w) { w.navigate(url); return w.focus(); }
+    for (const w of wins) if (new URL(w.url).pathname === page && "focus" in w) { if (w.url !== url && page.endsWith("track.html")) w.navigate(url); return w.focus(); }
     return self.clients.openWindow(url);
   }));
 });

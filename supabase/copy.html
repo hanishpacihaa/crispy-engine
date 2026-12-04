@@ -29,7 +29,7 @@
   <script>
     const btn = document.getElementById("copy"), box = document.getElementById("sql"), msg = document.getElementById("msg");
     const FILES = { setup: ["setup.sql", "CMC database setup"], menu: ["menu.sql", "CMC menu manager update"],
-      notifications: ["notifications.sql", "CMC order notifications (database)"], function: ["functions/notify-order/index.ts", "CMC notify-order function code"] };
+      notifications: ["notifications.sql", "CMC order notifications (database)"], staff: ["staff-alerts.sql", "CMC staff order alerts (database)"], function: ["functions/notify-order/index.ts", "CMC notify-order function code"] };
     const pick = FILES[new URLSearchParams(location.search).get("f")] || FILES.setup;
     document.getElementById("title").textContent = pick[1]; document.title = pick[1];
     fetch(pick[0] + "?v=" + Date.now()).then((r) => r.text()).then((t) => {

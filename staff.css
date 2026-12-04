@@ -150,3 +150,6 @@ select.st-new { background: #FEF7E0; } select.st-confirmed { background: #E8F0FE
 .st-wa-update { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px 16px; border-radius: var(--r-sm); background: #E7F6EC; color: #137333 !important; font-weight: 700; text-decoration: none; border: 1.5px solid #34A853; }
 .st-wa-update:hover { background: #D5F0DF; }
 .st-update.sent .st-wa-update { background: #F2F2F2; border-color: var(--line); color: var(--muted) !important; font-weight: 600; }
+
+.st-bar-right { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-alert-tip { background: #FEF7E0; border: 1px solid #F3D9A4; border-radius: var(--r-sm); padding: 12px 14px; margin: -4px 0 14px; font-size: .95rem; }
