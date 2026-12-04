@@ -12,9 +12,12 @@
     threads: "https://www.threads.com/@coffeemakecozy",
   };
   const MAPS = "https://www.google.com/maps/search/?api=1&query=Mahallah+Zaid+bin+Harithah+Pagoh+Johor";
-  const OPEN_MIN = 11 * 60;                  // 11:00
-  const CLOSE_MIN = 21 * 60;                 // 21:00
-  const LAST_ORDER_MIN = 20 * 60 + 30;       // 20:30
+  // Opening hours, in minutes from the start of the business day.
+  // Times after midnight are written as 24h + minutes (1am = 25 * 60).
+  const OPEN_MIN = 17 * 60;                  // 5:00pm
+  const CLOSE_MIN = 25 * 60;                 // 1:00am (next morning)
+  const LAST_ORDER_MIN = 24 * 60 + 30;       // 12:30am
+  const DAY_START = 5 * 60;                  // before 5am still counts as the previous night
   const SLOT_STEP = 30;                      // minutes between time slots
   const PREP_MIN = 20;                       // earliest slot from now
   const FREE_ITEM = "buttercreme";           // Buy 3 promo reward
@@ -73,7 +76,12 @@
     const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
     return +parts.find((p) => p.type === "hour").value * 60 + +parts.find((p) => p.type === "minute").value;
   }
+  // Minutes since midnight, but 12am–5am count as the end of the previous night (e.g. 12:30am = 1470).
+  const bizNow = () => { const n = klNow(); return n < DAY_START ? n + 1440 : n; };
+  // After midnight, the "next business day" (opening at 5pm) is today's date.
+  const dayKey = (v) => (v === "tomorrow" && klNow() < DAY_START ? "today" : v);
   function fmtTime(min, L = lang) {
+    min = ((min % 1440) + 1440) % 1440;
     const h = Math.floor(min / 60), m = min % 60, h12 = ((h + 11) % 12) + 1;
     const suf = T[L][h < 12 ? "am" : "pm"];
     return `${h12}:${String(m).padStart(2, "0")}${L === "ar" ? " " : ""}${suf}`;
@@ -104,7 +112,7 @@
   <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
   <div class="topbar">
     <div class="wrap topbar-inner">
-      <p class="status" id="open-status"><span class="status-dot"></span><span id="open-status-text">Open daily, 11am to 9pm</span></p>
+      <p class="status" id="open-status"><span class="status-dot"></span><span id="open-status-text">Open daily, 5pm to 1am</span></p>
       <div class="topbar-right">
         ${socials("social-sm")}
         <div class="lang" role="group" data-i18n-aria="lang.label" aria-label="Language">
@@ -288,7 +296,7 @@
 
   /* ---------- Open status ---------- */
   function updateStatus() {
-    const now = klNow();
+    const now = bizNow();
     const el = $("#open-status"), txt = $("#open-status-text");
     el.classList.toggle("is-open", now >= OPEN_MIN && now <= LAST_ORDER_MIN);
     txt.textContent = now < OPEN_MIN ? t("closedEarly") : now <= LAST_ORDER_MIN ? t("openNow") : now < CLOSE_MIN ? t("lastOrderPassed") : t("closedLate");
@@ -431,9 +439,9 @@
 
   function buildTimes(keepDay) {
     const daySel = $("#day"), timeSel = $("#time");
-    const now = klNow();
+    const now = bizNow();
     const prevDay = daySel.value, prevTime = timeSel.value;
-    daySel.innerHTML = (now <= LAST_ORDER_MIN ? `<option value="today">${esc(t("today"))}</option>` : "") + `<option value="tomorrow">${esc(t("tomorrow"))}</option>`;
+    daySel.innerHTML = (now <= LAST_ORDER_MIN ? `<option value="today">${esc(t(klNow() < DAY_START ? "tonight" : "today"))}</option>` : "") + `<option value="tomorrow">${esc(t(dayKey("tomorrow")))}</option>`;
     if (keepDay !== false && [...daySel.options].some((o) => o.value === prevDay)) daySel.value = prevDay;
     const isToday = daySel.value === "today";
     const start = isToday ? Math.max(OPEN_MIN, Math.ceil((now + PREP_MIN) / SLOT_STEP) * SLOT_STEP) : OPEN_MIN;
@@ -459,7 +467,7 @@
     err.textContent = "";
     if (DB) return placeOnSite(f, mode, fail);
 
-    const day = f.day.value === "today" ? "Today" : "Tomorrow";
+    const day = f.day.value === "today" && klNow() < DAY_START ? "Tonight" : dayKey(f.day.value) === "today" ? "Today" : "Tomorrow";
     const time = f.time.value === "asap" ? "As soon as possible" : fmtTime(+f.time.value, "en");
     const lines = cart.map((l) => {
       const extras = extrasOf(l, "en");
@@ -499,7 +507,7 @@
     try {
       const file = f.proof && f.pay.value === "duitnow" ? f.proof.files[0] : null;
       const proofPath = file ? await B.uploadProof(file) : null;
-      const day = f.day.value === "today" ? "Today" : "Tomorrow";
+      const day = f.day.value === "today" && klNow() < DAY_START ? "Tonight" : dayKey(f.day.value) === "today" ? "Today" : "Tomorrow";
       const time = f.time.value === "asap" ? "As soon as possible" : fmtTime(+f.time.value, "en");
       const res = await B.placeOrder({
         name: f.name.value.trim(), phone: f.phone.value.trim(), mode,

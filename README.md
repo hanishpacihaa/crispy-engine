@@ -69,7 +69,7 @@ All business settings are at the top of `script.js`:
 - **Prices or drinks:** edit the `DRINKS` list. To show a photo, set `img` to a file in `assets/img/`. `null` shows a cup icon.
 - **Add-ons:** edit `ADDONS`.
 - **Delivery fees:** edit `MODES`, and the fee table in the "Find us" section of `index.html`.
-- **Hours:** edit `OPEN_MIN`, `CLOSE_MIN` and `LAST_ORDER_MIN`, in minutes after midnight (for example 20:30 = `20 * 60 + 30`).
+- **Hours:** edit `OPEN_MIN`, `CLOSE_MIN` and `LAST_ORDER_MIN` in `script.js`, in minutes. Times after midnight continue past 24 hours (for example 12:30am = `24 * 60 + 30`, 1am = `25 * 60`). Also update the hours text in `i18n.js`.
 - **WhatsApp number:** edit `WHATSAPP` (country code, no `+` or spaces).
 - **Text in both languages:** edit `i18n.js`. Drink descriptions and add-on names are in `script.js`, next to the prices.
 
