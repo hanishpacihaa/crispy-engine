@@ -28,6 +28,9 @@ create table if not exists public.push_config (
 alter table public.push_config enable row level security;          -- no policies: private key never leaves the server
 
 revoke all on public.push_subscriptions, public.push_config from anon, authenticated;
+-- The notify-order function works as the server ("service_role"). Some projects don't grant this automatically.
+grant select, insert, update, delete on public.push_subscriptions, public.push_config to service_role;
+grant select on public.orders to service_role;
 
 -- Customers save their phone for alerts. They must know the order number
 -- and the last 4 digits of the phone used for the order.
