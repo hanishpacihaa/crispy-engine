@@ -156,3 +156,7 @@ select.st-new { background: #FEF7E0; } select.st-confirmed { background: #E8F0FE
 
 /* Orders placed while closed, for later */
 .st-sched { background: #FEF0D0; color: #7A4B00; padding: 1px 8px; border-radius: 999px; }
+
+/* Language switch + Arabic */
+.st-top-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.st-top .lang button { padding: 6px 11px; }

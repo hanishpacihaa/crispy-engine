@@ -7,15 +7,37 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const rm = (n) => "RM" + (Number(n) % 1 ? Number(n).toFixed(2) : Number(n));
   const STATUSES = ["new", "confirmed", "ready", "done", "cancelled"];
-  const LABEL = { new: "New", confirmed: "Confirmed", ready: "Ready", done: "Done", cancelled: "Cancelled" };
-  const TYPE = { compliment: "Compliment", suggestion: "Suggestion", problem: "Problem with an order", other: "Other" };
+
+  /* ---------- Language (English / Arabic) ---------- */
+  const DICT = window.CMC_STAFF_I18N || { en: {}, ar: {} };
+  let lang = "en";
+  try { if (localStorage.getItem("cmc-staff-lang") === "ar") lang = "ar"; } catch { /* private mode */ }
+  const fill = (str, v) => String(str).replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ""));
+  const T = (k, v = {}) => fill(DICT[lang][k] ?? DICT.en[k] ?? k, v);
+  const TE = (k, v = {}) => fill(DICT.en[k] ?? k, v);          // English, for CSV files
+  const LABEL = (s) => T("s." + s), TYPE = (t) => (DICT.en["fb." + t] ? T("fb." + t) : t);
+  // Order details are saved in English; show them in Arabic when needed.
+  const modeText = (o) => (lang === "ar" && DICT.ar["mode." + o.mode] ? T("mode." + o.mode) : o.mode_label);
+  const PT_AR = [[/^SCHEDULED for today/, "مجدول لليوم"], [/^Tonight/, "الليلة"], [/^Today/, "اليوم"], [/^Tomorrow/, "غدًا"], [/As soon as possible/, "في أقرب وقت ممكن"]];
+  const timeText = (p) => (lang === "ar" ? PT_AR.reduce((x, [re, ar]) => x.replace(re, ar), p).replace(/, /, "، ").replace(/(\d)\s?am\b/g, "$1 ص").replace(/(\d)\s?pm\b/g, "$1 م") : p);
+  function applyStatic() {
+    const html = document.documentElement;
+    html.lang = lang; html.dir = lang === "ar" ? "rtl" : "ltr";
+    $$("[data-s]").forEach((el) => { el.textContent = T(el.dataset.s); });
+    $$("[data-s-html]").forEach((el) => { el.innerHTML = T(el.dataset.sHtml); });
+    $$("[data-s-ph]").forEach((el) => { el.placeholder = T(el.dataset.sPh); });
+    $$("[data-s-aria]").forEach((el) => { el.setAttribute("aria-label", T(el.dataset.sAria)); });
+    $$("[data-s-alt]").forEach((el) => { el.alt = T(el.dataset.sAlt); });
+    $$("[data-st-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stLang === lang)));
+  }
   const views = ["v-off", "v-login", "v-reset", "v-denied", "v-app"];
   const show = (id) => views.forEach((v) => { $("#" + v).hidden = v !== id; });
-  const fmt = (d, withDate = true) => new Date(d).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur", ...(withDate ? { day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit" });
+  const fmt = (d, withDate = true, L = lang) => new Date(d).toLocaleString(L === "ar" ? "ar-MY-u-nu-latn" : "en-MY", { timeZone: "Asia/Kuala_Lumpur", ...(withDate ? { day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit" });
   const phonePretty = (p) => (p ? "+" + p : "");
   let toastTimer;
   const toast = (m) => { const el = $("#toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800); };
 
+  applyStatic();
   if (!B || !B.enabled) { show("v-off"); return; }
 
   let sb, orders = [], feedback = [], channel = null;
@@ -40,25 +62,25 @@
     const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
     const { data, error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
     btn.disabled = false;
-    if (error) { err.textContent = /invalid/i.test(error.message) ? "Wrong email or password." : error.message; return; }
+    if (error) { err.textContent = /invalid/i.test(error.message) ? T("err.wrongLogin") : error.message; return; }
     f.password.value = "";
     enter(data.session);
   });
   $("#forgot").addEventListener("click", async () => {
     const email = $("#login-form").elements.email.value.trim(), err = $("#login-error");
-    if (!email) { err.textContent = "Type your email above first, then tap Forgot password."; return; }
+    if (!email) { err.textContent = T("err.emailFirst"); return; }
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    err.textContent = error ? error.message : "Check your email for a link to set a new password.";
+    err.textContent = error ? error.message : T("checkEmail");
   });
   $("#reset-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const pw = e.target.elements.password.value, err = $("#reset-error");
-    if (pw.length < 8) { err.textContent = "Use at least 8 characters."; return; }
+    if (pw.length < 8) { err.textContent = T("err.pw8"); return; }
     const { data, error } = await sb.auth.updateUser({ password: pw });
     if (error) { err.textContent = error.message; return; }
     history.replaceState(null, "", location.pathname);
     e.target.reset(); $("#reset-cancel").hidden = true;
-    toast("Password saved."); enter((await sb.auth.getSession()).data.session || data);
+    toast(T("pwSaved")); enter((await sb.auth.getSession()).data.session || data);
   });
   $("#st-signout").addEventListener("click", () => sb.auth.signOut());
   // Signed-in staff can change their own password (no email needed).
@@ -80,12 +102,12 @@
   /* ---------- Data ---------- */
   async function loadOrders() {
     const { data, error } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(2000);
-    if (error) return toast("Couldn't load orders: " + error.message);
+    if (error) return toast(T("err.loadOrders") + error.message);
     orders = data;
   }
   async function loadFeedback() {
     const { data, error } = await sb.from("feedback").select("*").order("created_at", { ascending: false }).limit(2000);
-    if (error) return toast("Couldn't load feedback: " + error.message);
+    if (error) return toast(T("err.loadFeedback") + error.message);
     feedback = data;
   }
   /* ---------- Live updates ----------
@@ -99,7 +121,7 @@
     liveState = state;
     const el = $("#st-live"); if (!el) return;
     el.className = "st-live " + state;
-    el.textContent = state === "on" ? "Live: new orders appear instantly" : state === "connecting" ? "Connecting…" : "Checking for new orders every 15 seconds";
+    el.textContent = T("live." + state);
   }
   async function subscribe() {
     teardown();
@@ -115,7 +137,7 @@
         renderAll();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "feedback" }, (p) => {
-        if (p.eventType === "INSERT" && !feedback.some((f) => f.id === p.new.id)) { feedback.unshift(p.new); toast("New feedback received"); }
+        if (p.eventType === "INSERT" && !feedback.some((f) => f.id === p.new.id)) { feedback.unshift(p.new); toast(T("newFeedback")); }
         else if (p.eventType === "UPDATE") { const i = feedback.findIndex((f) => f.id === p.new.id); if (i > -1) feedback[i] = p.new; }
         else if (p.eventType === "DELETE") feedback = feedback.filter((f) => f.id !== p.old.id);
         renderAll();
@@ -141,7 +163,7 @@
     });
     (fs || []).slice().reverse().forEach((f) => {
       const i = feedback.findIndex((x) => x.id === f.id);
-      if (i === -1) { feedback.unshift(f); toast("New feedback received"); changed = true; }
+      if (i === -1) { feedback.unshift(f); toast(T("newFeedback")); changed = true; }
       else if (feedback[i].followed_up !== f.followed_up) { feedback[i] = f; changed = true; }
     });
     if (changed) { orders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); feedback.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); renderAll(); }
@@ -171,7 +193,7 @@
   }
   function updateSoundBtn() {
     const b = $("#st-sound"); if (!b) return;
-    b.textContent = soundOn ? "🔔 Sound on" : "🔕 Tap to turn on sound";
+    b.textContent = T(soundOn ? "sound.on" : "sound.off");
     b.classList.toggle("on", soundOn);
   }
   async function unlockSound(test) {
@@ -199,43 +221,43 @@
   async function refreshAlertsBtn() {
     alertTip.hidden = true;
     if (IOS && !STANDALONE) {
-      alertsBtn.hidden = false; alertsBtn.classList.remove("on"); alertsBtn.textContent = "🔔 Order alerts on this phone";
+      alertsBtn.hidden = false; alertsBtn.classList.remove("on"); alertsBtn.textContent = T("al.phone");
       return;
     }
     if (!PUSH_OK) { alertsBtn.hidden = true; return; }
     alertsBtn.hidden = false;
     const on = Notification.permission === "granted" && !!(await currentSub()) && localStorage.getItem("cmc-staff-alerts") === "on";
     alertsBtn.classList.toggle("on", on);
-    alertsBtn.textContent = on ? "🔔 Order alerts on" : "🔔 Turn on order alerts";
+    alertsBtn.textContent = T(on ? "al.on" : "al.turnOn");
   }
   alertsBtn.addEventListener("click", async () => {
     if (IOS && !STANDALONE) {
       alertTip.hidden = !alertTip.hidden;
-      alertTip.textContent = "On iPhone/iPad: tap Share, then \"Add to Home Screen\". Open CMC Staff from your Home Screen, sign in, and tap this button again.";
+      alertTip.textContent = T("al.ios");
       return;
     }
     if (alertsBtn.classList.contains("on")) {               // turn off
       const sub = await currentSub();
       if (sub) { await sb.rpc("remove_staff_push", { p_endpoint: sub.endpoint }); }
-      localStorage.removeItem("cmc-staff-alerts"); toast("Order alerts turned off on this device"); return refreshAlertsBtn();
+      localStorage.removeItem("cmc-staff-alerts"); toast(T("al.offDone")); return refreshAlertsBtn();
     }
-    alertsBtn.disabled = true; alertsBtn.textContent = "Turning on…";
+    alertsBtn.disabled = true; alertsBtn.textContent = T("al.turning");
     try {
       const perm = await Notification.requestPermission();
-      if (perm !== "granted") throw new Error(perm === "denied" ? "Notifications are blocked. Allow them for this site in your phone settings." : "Notifications weren't allowed.");
+      if (perm !== "granted") throw new Error(T(perm === "denied" ? "al.blocked" : "al.notAllowed"));
       const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
       const key = await B.pushPublicKey();
       const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
       const { data: ok, error } = await sb.rpc("save_staff_push", { p_sub: sub.toJSON() });
-      if (error || !ok) throw new Error(error ? error.message : "Couldn't save this device.");
+      if (error || !ok) throw new Error(error ? error.message : T("al.saveFail"));
       localStorage.setItem("cmc-staff-alerts", "on");
-      toast("✓ Order alerts are on. New orders will pop up on this device.");
-    } catch (e) { alertTip.hidden = false; alertTip.textContent = e.message || "Couldn't turn on alerts. Please try again."; }
+      toast(T("al.onDone"));
+    } catch (e) { alertTip.hidden = false; alertTip.textContent = e.message || T("al.fail"); }
     finally { alertsBtn.disabled = false; refreshAlertsBtn(); }
   });
 
   function notify(o) {
-    toast(`🔔 New order ${o.code} from ${o.name} · ${rm(o.total)}`);
+    toast(T("newOrder", { code: o.code, name: o.name, total: rm(o.total) }));
     chime();
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
@@ -251,11 +273,11 @@
     const open = feedback.filter((f) => !f.followed_up).length;
     const proofs = orders.filter((o) => o.payment === "duitnow" && o.status !== "cancelled" && !o.proof_path && o.status !== "done").length;
     $("#st-stats").innerHTML = [
-      ["Orders today", todays.length], ["Sales today", rm(todays.reduce((s, o) => s + Number(o.total), 0))],
-      ["Waiting to confirm", nNew], ["DuitNow without receipt", proofs], ["Feedback to follow up", open],
-    ].map(([k, v]) => `<div class="st-stat"><span>${k}</span><strong>${v}</strong></div>`).join("");
+      ["st.ordersToday", todays.length], ["st.salesToday", rm(todays.reduce((s, o) => s + Number(o.total), 0))],
+      ["st.waiting", nNew], ["st.noReceipt", proofs], ["st.followUp", open],
+    ].map(([k, v]) => `<div class="st-stat"><span>${esc(T(k))}</span><strong dir="ltr">${v}</strong></div>`).join("");
     $("#c-new").textContent = nNew || ""; $("#c-fb").textContent = open || "";
-    document.title = (nNew ? `(${nNew}) ` : "") + "Staff dashboard | Coffee Make Cozy";
+    document.title = (nNew ? `(${nNew}) ` : "") + T("title");
   }
 
   function filteredOrders() {
@@ -271,7 +293,7 @@
   }
   function renderOrders() {
     const list = filteredOrders();
-    $("#orders-list").innerHTML = list.length ? list.map(orderCard).join("") : `<p class="st-empty">No orders here yet.</p>`;
+    $("#orders-list").innerHTML = list.length ? list.map(orderCard).join("") : `<p class="st-empty">${esc(T("noOrders"))}</p>`;
   }
   /* ---------- Customer updates ---------- */
   const NOTIFY_STATUSES = ["confirmed", "ready", "cancelled"];
@@ -296,42 +318,42 @@
   async function pushAlert(o) {
     try {
       const { data, error } = await sb.functions.invoke("notify-order", { body: { action: "notify", code: o.code } });
-      if (!error && data && data.sent > 0) toast(`📱 Phone alert sent to ${o.name}`);
+      if (!error && data && data.sent > 0) toast(T("pushSent", { name: o.name }));
     } catch { /* phone alerts are optional */ }
   }
 
   function orderCard(o) {
-    const items = (o.items || []).map((i) => `<li><span>${i.qty}× ${esc(i.name)}${i.addons?.length ? ` <small>+ ${esc(i.addons.join(", "))}</small>` : ""}</span><b>${i.free ? "FREE" : rm(i.line_total)}</b></li>`).join("");
+    const items = (o.items || []).map((i) => `<li><span>${i.qty}× ${esc(i.name)}${i.addons?.length ? ` <small>+ ${esc(i.addons.join(", "))}</small>` : ""}</span><b>${i.free ? esc(T("free")) : rm(i.line_total)}</b></li>`).join("");
     const wa = `https://wa.me/${o.phone}?text=${encodeURIComponent(`Hi ${o.name}, this is Coffee Make Cozy about your order ${o.code}.`)}`;
     const proof = o.payment === "duitnow"
-      ? (o.proof_path ? `<button type="button" class="st-proof ok" data-proof="${esc(o.proof_path)}">View payment screenshot</button>` : `<span class="st-proof missing">No receipt yet</span>`)
+      ? (o.proof_path ? `<button type="button" class="st-proof ok" data-proof="${esc(o.proof_path)}">${esc(T("viewProof"))}</button>` : `<span class="st-proof missing">${esc(T("noReceipt"))}</span>`)
       : "";
     return `<article class="st-order st-${o.status}" data-id="${o.id}">
       <header>
-        <div><strong class="st-code">${esc(o.code)}</strong> <span class="st-time">${fmt(o.created_at)}</span>${o.lang === "ar" ? ' <span class="st-tag">Arabic</span>' : ""}</div>
-        <select class="st-status st-${o.status}" data-status aria-label="Status for ${esc(o.code)}">${STATUSES.map((s) => `<option value="${s}"${s === o.status ? " selected" : ""}>${LABEL[s]}</option>`).join("")}</select>
+        <div><strong class="st-code">${esc(o.code)}</strong> <span class="st-time">${fmt(o.created_at)}</span>${o.lang === "ar" ? ` <span class="st-tag">${esc(T("arabicTag"))}</span>` : ""}</div>
+        <select class="st-status st-${o.status}" data-status aria-label="${esc(T("statusFor", { code: o.code }))}">${STATUSES.map((s) => `<option value="${s}"${s === o.status ? " selected" : ""}>${esc(LABEL(s))}</option>`).join("")}</select>
       </header>
       <div class="st-order-grid">
         <div>
           <p class="st-name">${esc(o.name)}</p>
-          <p><a href="tel:+${esc(o.phone)}">${esc(phonePretty(o.phone))}</a> · <a href="${wa}" target="_blank" rel="noopener">WhatsApp</a></p>
-          <p class="st-mode">${esc(o.mode_label)}${o.pickup_time ? ` · <b${/^SCHEDULED/.test(o.pickup_time) ? ' class="st-sched"' : ""}>${esc(o.pickup_time)}</b>` : ""}</p>
+          <p><a href="tel:+${esc(o.phone)}" dir="ltr">${esc(phonePretty(o.phone))}</a> · <a href="${wa}" target="_blank" rel="noopener">${esc(T("whatsapp"))}</a></p>
+          <p class="st-mode">${esc(modeText(o))}${o.pickup_time ? ` · <b${/^SCHEDULED/.test(o.pickup_time) ? ' class="st-sched"' : ""}>${esc(timeText(o.pickup_time))}</b>` : ""}</p>
           ${o.address ? `<p class="st-addr">📍 ${esc(o.address)}</p>` : ""}
           ${o.notes ? `<p class="st-notes">📝 ${esc(o.notes)}</p>` : ""}
         </div>
         <div>
           <ul class="st-items">${items}</ul>
-          <p class="st-total">${o.fee > 0 ? `Delivery ${rm(o.fee)} · ` : ""}<b>Total ${rm(o.total)}</b></p>
-          <p class="st-pay">${o.payment === "duitnow" ? "DuitNow QR" : "Cash"} ${proof}</p>
+          <p class="st-total">${o.fee > 0 ? `${esc(T("delivery", { fee: rm(o.fee) }))} · ` : ""}<b>${esc(T("total", { total: rm(o.total) }))}</b></p>
+          <p class="st-pay">${o.payment === "duitnow" ? "DuitNow QR" : esc(T("cash"))} ${proof}</p>
         </div>
       </div>
       ${NOTIFY_STATUSES.includes(o.status) ? `<div class="st-update${waSent()[sentKey(o)] ? " sent" : ""}">
         <a class="st-wa-update" data-wa-update href="https://wa.me/${o.phone}?text=${encodeURIComponent(updateText(o))}" target="_blank" rel="noopener">
-          ${waSent()[sentKey(o)] ? "✓ WhatsApp update sent" : `📲 Tell ${esc(o.name)} on WhatsApp: ${LABEL[o.status]}`}</a>
+          ${esc(waSent()[sentKey(o)] ? T("waSent") : T("waTell", { name: o.name, status: LABEL(o.status) }))}</a>
       </div>` : ""}
       <footer>
-        <input class="st-note" data-note value="${esc(o.staff_note || "")}" placeholder="Team note (e.g. paid, out of oat milk…)" maxlength="500">
-        ${o.handled_by ? `<span class="st-by">Last updated by ${esc(o.handled_by)}</span>` : ""}
+        <input class="st-note" data-note value="${esc(o.staff_note || "")}" placeholder="${esc(T("notePh"))}" maxlength="500">
+        ${o.handled_by ? `<span class="st-by">${esc(T("updatedBy", { who: o.handled_by }))}</span>` : ""}
       </footer>
     </article>`;
   }
@@ -355,22 +377,22 @@
   function renderCustomers() {
     const q = state.cq.toLowerCase().replace(/\s/g, "");
     const rows = customers().filter((c) => !q || `${c.name}${c.phone}`.toLowerCase().replace(/\s/g, "").includes(q.replace(/^\+?0/, "")));
-    $("#customers-table").innerHTML = `<thead><tr><th>Customer</th><th>Orders</th><th>Spent</th><th>Free drinks</th><th>Favourite</th><th>Last order</th><th>Latest feedback</th></tr></thead><tbody>` +
+    $("#customers-table").innerHTML = `<thead><tr>${["c.customer", "c.orders", "c.spent", "c.free", "c.fav", "c.last", "c.fb"].map((k) => `<th>${esc(T(k))}</th>`).join("")}</tr></thead><tbody>` +
       (rows.length ? rows.map((c) => `<tr class="st-crow" data-phone="${esc(c.phone)}" tabindex="0">
-        <td><strong>${esc(c.name)}</strong><br><small>${esc(phonePretty(c.phone))}</small></td><td>${c.orders}</td><td>${rm(c.spent)}</td><td>${c.free}</td>
+        <td><strong>${esc(c.name)}</strong><br><small dir="ltr">${esc(phonePretty(c.phone))}</small></td><td>${c.orders}</td><td>${rm(c.spent)}</td><td>${c.free}</td>
         <td>${esc(c.fav)}</td><td>${fmt(c.last)}</td><td>${c.fb ? `${c.fb.rating ? "★".repeat(c.fb.rating) : ""} ${esc(c.fb.message.slice(0, 60))}` : "—"}</td></tr>
-        <tr class="st-history" data-for="${esc(c.phone)}" hidden><td colspan="7"><ul>${c.list.map((o) => `<li><b>${esc(o.code)}</b> · ${fmt(o.created_at)} · ${(o.items || []).filter((i) => !i.free).map((i) => `${i.qty}× ${esc(i.name)}`).join(", ")} · ${rm(o.total)} · <span class="st-pill st-${o.status}">${LABEL[o.status]}</span></li>`).join("")}</ul></td></tr>`).join("")
-        : `<tr><td colspan="7" class="st-empty">No customers yet.</td></tr>`) + "</tbody>";
+        <tr class="st-history" data-for="${esc(c.phone)}" hidden><td colspan="7"><ul>${c.list.map((o) => `<li><b>${esc(o.code)}</b> · ${fmt(o.created_at)} · ${(o.items || []).filter((i) => !i.free).map((i) => `${i.qty}× ${esc(i.name)}`).join(", ")} · ${rm(o.total)} · <span class="st-pill st-${o.status}">${esc(LABEL(o.status))}</span></li>`).join("")}</ul></td></tr>`).join("")
+        : `<tr><td colspan="7" class="st-empty">${esc(T("noCustomers"))}</td></tr>`) + "</tbody>";
   }
 
   function renderFeedback() {
     const list = feedback.filter((f) => state.fb === "all" || !f.followed_up);
     $("#feedback-list").innerHTML = list.length ? list.map((f) => `<article class="st-fb${f.followed_up ? " done" : ""}" data-id="${f.id}">
-      <header><span class="st-tag">${TYPE[f.type] || esc(f.type)}</span>${f.rating ? `<span class="st-stars" aria-label="${f.rating} out of 5">${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}</span>` : ""}<span class="st-time">${fmt(f.created_at)}</span>${f.lang === "ar" ? ' <span class="st-tag">Arabic</span>' : ""}</header>
+      <header><span class="st-tag">${esc(TYPE(f.type))}</span>${f.rating ? `<span class="st-stars" aria-label="${esc(T("outOf5", { n: f.rating }))}">${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}</span>` : ""}<span class="st-time">${fmt(f.created_at)}</span>${f.lang === "ar" ? ` <span class="st-tag">${esc(T("arabicTag"))}</span>` : ""}</header>
       <p class="st-fb-msg">${esc(f.message)}</p>
-      <p class="st-fb-who">${esc(f.name || "Anonymous")}${f.contact ? ` · ${esc(f.contact)}` : ""}${f.order_code ? ` · ${esc(f.order_code)}` : ""}</p>
-      <label class="st-check"><input type="checkbox" data-followed${f.followed_up ? " checked" : ""}> Follow-up done</label>
-    </article>`).join("") : `<p class="st-empty">${state.fb === "open" ? "All feedback has been followed up. 🎉" : "No feedback yet."}</p>`;
+      <p class="st-fb-who">${esc(f.name || T("anonymous"))}${f.contact ? ` · ${esc(f.contact)}` : ""}${f.order_code ? ` · ${esc(f.order_code)}` : ""}</p>
+      <label class="st-check"><input type="checkbox" data-followed${f.followed_up ? " checked" : ""}> ${esc(T("followDone"))}</label>
+    </article>`).join("") : `<p class="st-empty">${esc(T(state.fb === "open" ? "allFollowed" : "noFeedback"))}</p>`;
   }
 
   /* ---------- Actions ---------- */
@@ -378,14 +400,14 @@
     const card = e.target.closest(".st-order"); if (!card) return;
     if (e.target.matches("[data-status]")) {
       const { error } = await sb.from("orders").update({ status: e.target.value }).eq("id", card.dataset.id);
-      if (error) return toast("Couldn't update: " + error.message);
+      if (error) return toast(T("err.update") + error.message);
       const o = orders.find((x) => x.id === card.dataset.id); if (o) o.status = e.target.value;
-      toast(`${card.querySelector(".st-code").textContent} marked ${LABEL[e.target.value]}`); renderAll();
+      toast(T("marked", { code: card.querySelector(".st-code").textContent, status: LABEL(e.target.value) })); renderAll();
       if (o && NOTIFY_STATUSES.includes(o.status)) pushAlert(o);
     }
     if (e.target.matches("[data-note]")) {
       const { error } = await sb.from("orders").update({ staff_note: e.target.value.trim() || null }).eq("id", card.dataset.id);
-      toast(error ? "Couldn't save note: " + error.message : "Note saved");
+      toast(error ? T("err.note") + error.message : T("noteSaved"));
     }
   });
   $("#orders-list").addEventListener("click", async (e) => {
@@ -393,7 +415,7 @@
     if (wa) { const o = orders.find((x) => x.id === wa.closest(".st-order").dataset.id); if (o) { markSent(o); setTimeout(renderOrders, 300); } return; }
     const b = e.target.closest("[data-proof]"); if (!b) return;
     const { data, error } = await sb.storage.from("payment-proofs").createSignedUrl(b.dataset.proof, 600);
-    if (error) return toast("Couldn't open screenshot: " + error.message);
+    if (error) return toast(T("err.proof") + error.message);
     $("#proof-img").src = data.signedUrl; $("#proof-open").href = data.signedUrl; $("#proof-modal").showModal();
   });
   $("#proof-modal").addEventListener("click", (e) => { if (e.target.closest("[data-close]") || e.target.id === "proof-modal") $("#proof-modal").close(); });
@@ -401,7 +423,7 @@
     if (!e.target.matches("[data-followed]")) return;
     const id = e.target.closest(".st-fb").dataset.id;
     const { error } = await sb.from("feedback").update({ followed_up: e.target.checked }).eq("id", id);
-    if (error) return toast("Couldn't update: " + error.message);
+    if (error) return toast(T("err.update") + error.message);
     const f = feedback.find((x) => x.id === id); if (f) f.followed_up = e.target.checked; renderAll();
   });
   $("#customers-table").addEventListener("click", (e) => {
@@ -438,46 +460,46 @@
     const missing = (p.error && /column|sold_out|sort|description/i.test(p.error.message)) || (p.data && p.data[0] && !("sold_out" in p.data[0]));
     $("#menu-off").hidden = !missing; $("#menu-on").hidden = !!missing;
     if (missing) return;
-    if (p.error || a.error) return toast("Couldn't load the menu: " + (p.error || a.error).message);
-    drinks = p.data; addonsList = a.data; renderMenu();
+    if (p.error || a.error) return toast(T("err.loadMenu") + (p.error || a.error).message);
+    drinks = p.data; addonsList = a.data; menuLoaded = true; renderMenu();
   }
 
   function renderMenu() {
     $("#drinks-list").innerHTML = drinks.map((d, i) => `
       <article class="st-drink${d.active ? "" : " is-hidden"}${d.sold_out ? " is-sold" : ""}" data-id="${esc(d.id)}">
         <div class="st-drink-photo">
-          ${d.image_url ? `<img src="${esc(d.image_url)}" alt="">` : `<span>No photo</span>`}
-          <label class="st-link st-photo-btn">Change photo<input type="file" accept="image/*" data-photo hidden></label>
+          ${d.image_url ? `<img src="${esc(d.image_url)}" alt="">` : `<span>${esc(T("m.noPhoto"))}</span>`}
+          <label class="st-link st-photo-btn">${esc(T("m.changePhoto"))}<input type="file" accept="image/*" data-photo hidden></label>
         </div>
         <div class="st-drink-fields">
           <div class="st-row2">
-            <label>Name<input data-f="name" value="${esc(d.name)}" maxlength="60"></label>
-            <label class="st-price">Price (RM)<input data-f="price" type="number" inputmode="decimal" min="0" step="0.10" value="${Number(d.price).toFixed(2)}"></label>
+            <label>${esc(T("m.name"))}<input data-f="name" value="${esc(d.name)}" maxlength="60" dir="ltr"></label>
+            <label class="st-price">${esc(T("m.price"))}<input data-f="price" type="number" inputmode="decimal" min="0" step="0.10" value="${Number(d.price).toFixed(2)}"></label>
           </div>
-          <label>Description (English)<input data-f="description_en" value="${esc(d.description_en || "")}" maxlength="300"></label>
-          <label>Description (Arabic)<input data-f="description_ar" value="${esc(d.description_ar || "")}" maxlength="300" dir="rtl" lang="ar"></label>
+          <label>${esc(T("m.descEn"))}<input data-f="description_en" value="${esc(d.description_en || "")}" maxlength="300" dir="ltr"></label>
+          <label>${esc(T("m.descAr"))}<input data-f="description_ar" value="${esc(d.description_ar || "")}" maxlength="300" dir="rtl" lang="ar"></label>
           <div class="st-toggles">
-            <label class="st-toggle"><input type="checkbox" data-quick="sold_out"${d.sold_out ? " checked" : ""}> Sold out</label>
-            <label class="st-toggle"><input type="checkbox" data-quick="active"${d.active ? "" : " checked"} data-invert> Hide from menu</label>
-            <label class="st-toggle"><input type="checkbox" data-quick="signature"${d.signature ? " checked" : ""}> Signature badge</label>
+            <label class="st-toggle"><input type="checkbox" data-quick="sold_out"${d.sold_out ? " checked" : ""}> ${esc(T("m.soldOut"))}</label>
+            <label class="st-toggle"><input type="checkbox" data-quick="active"${d.active ? "" : " checked"} data-invert> ${esc(T("m.hideMenu"))}</label>
+            <label class="st-toggle"><input type="checkbox" data-quick="signature"${d.signature ? " checked" : ""}> ${esc(T("m.signature"))}</label>
           </div>
           <div class="st-drink-actions">
-            <button type="button" class="btn btn-primary st-small" data-save disabled>Save changes</button>
-            <button type="button" class="st-icon" data-move="-1" aria-label="Move ${esc(d.name)} up"${i === 0 ? " disabled" : ""}>↑</button>
-            <button type="button" class="st-icon" data-move="1" aria-label="Move ${esc(d.name)} down"${i === drinks.length - 1 ? " disabled" : ""}>↓</button>
-            ${d.id === PROMO_DRINK ? `<span class="st-by">Free drink in the Buy 3 promo, so it can't be deleted</span>` : `<button type="button" class="st-link st-danger" data-delete>Delete</button>`}
+            <button type="button" class="btn btn-primary st-small" data-save disabled>${esc(T("m.saveChanges"))}</button>
+            <button type="button" class="st-icon" data-move="-1" aria-label="${esc(T("m.up", { name: d.name }))}"${i === 0 ? " disabled" : ""}>↑</button>
+            <button type="button" class="st-icon" data-move="1" aria-label="${esc(T("m.down", { name: d.name }))}"${i === drinks.length - 1 ? " disabled" : ""}>↓</button>
+            ${d.id === PROMO_DRINK ? `<span class="st-by">${esc(T("m.promoLock"))}</span>` : `<button type="button" class="st-link st-danger" data-delete>${esc(T("m.delete"))}</button>`}
           </div>
         </div>
-      </article>`).join("") || `<p class="st-empty">No drinks yet. Add one below.</p>`;
+      </article>`).join("") || `<p class="st-empty">${esc(T("m.noDrinks"))}</p>`;
 
-    $("#addons-table").innerHTML = `<thead><tr><th>Add-on</th><th>Arabic name</th><th>Price (RM)</th><th>Sold out</th><th>Hide</th><th></th></tr></thead><tbody>` +
+    $("#addons-table").innerHTML = `<thead><tr>${["m.addon", "m.arName", "m.price", "m.soldOut", "m.hide"].map((k) => `<th>${esc(T(k))}</th>`).join("")}<th></th></tr></thead><tbody>` +
       addonsList.map((a) => `<tr data-id="${esc(a.id)}">
-        <td><input data-f="name" value="${esc(a.name)}" maxlength="40" aria-label="Name"></td>
-        <td><input data-f="name_ar" value="${esc(a.name_ar || "")}" maxlength="60" dir="rtl" lang="ar" aria-label="Arabic name"></td>
-        <td><input data-f="price" type="number" inputmode="decimal" min="0" step="0.10" value="${Number(a.price).toFixed(2)}" aria-label="Price"></td>
-        <td><input type="checkbox" data-quick="sold_out"${a.sold_out ? " checked" : ""} aria-label="Sold out"></td>
-        <td><input type="checkbox" data-quick="active" data-invert${a.active ? "" : " checked"} aria-label="Hide"></td>
-        <td class="st-nowrap"><button type="button" class="btn btn-primary st-small" data-save disabled>Save</button> <button type="button" class="st-link st-danger" data-delete>Delete</button></td>
+        <td><input data-f="name" value="${esc(a.name)}" maxlength="40" dir="ltr" aria-label="${esc(T("m.name"))}"></td>
+        <td><input data-f="name_ar" value="${esc(a.name_ar || "")}" maxlength="60" dir="rtl" lang="ar" aria-label="${esc(T("m.arName"))}"></td>
+        <td><input data-f="price" type="number" inputmode="decimal" min="0" step="0.10" value="${Number(a.price).toFixed(2)}" aria-label="${esc(T("m.price"))}"></td>
+        <td><input type="checkbox" data-quick="sold_out"${a.sold_out ? " checked" : ""} aria-label="${esc(T("m.soldOut"))}"></td>
+        <td><input type="checkbox" data-quick="active" data-invert${a.active ? "" : " checked"} aria-label="${esc(T("m.hide"))}"></td>
+        <td class="st-nowrap"><button type="button" class="btn btn-primary st-small" data-save disabled>${esc(T("m.save"))}</button> <button type="button" class="st-link st-danger" data-delete>${esc(T("m.delete"))}</button></td>
       </tr>`).join("") + "</tbody>";
   }
 
@@ -487,17 +509,17 @@
     return out;
   };
   const validDrink = (f) => {
-    if (!f.name || f.name.length < 2) return "Enter a name (at least 2 letters).";
-    if (!(f.price >= 0) || f.price > 999) return "Enter a price between RM0 and RM999.";
+    if (!f.name || f.name.length < 2) return T("m.errName");
+    if (!(f.price >= 0) || f.price > 999) return T("m.errPrice");
     return "";
   };
 
   async function saveRow(table, id, changes, label) {
     const { error } = await sb.from(table).update(changes).eq("id", id);
-    if (error) { toast("Couldn't save: " + error.message); return false; }
+    if (error) { toast(T("err.save") + error.message); return false; }
     const list = table === "products" ? drinks : addonsList;
     Object.assign(list.find((x) => x.id === id), changes);
-    toast(label || "Saved. The website menu is updated.");
+    toast(label || T("m.saved"));
     return true;
   }
 
@@ -509,9 +531,9 @@
         const scale = Math.min(1, 900 / Math.max(img.width, img.height));
         const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-        c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read that photo."))), "image/jpeg", 0.85);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error(T("m.badPhoto")))), "image/jpeg", 0.85);
       };
-      img.onerror = () => reject(new Error("Couldn't read that photo. Try a JPG or PNG."));
+      img.onerror = () => reject(new Error(T("m.badPhoto2")));
       img.src = url;
     });
   }
@@ -532,16 +554,16 @@
     const id = card.dataset.id, d = drinks.find((x) => x.id === id);
     if (e.target.matches("[data-quick]")) {
       const key = e.target.dataset.quick, val = e.target.hasAttribute("data-invert") ? !e.target.checked : e.target.checked;
-      const msg = key === "sold_out" ? (val ? `${d.name} marked sold out` : `${d.name} is back on sale`) : key === "active" ? (val ? `${d.name} is on the menu again` : `${d.name} hidden from the menu`) : "Saved";
+      const msg = T(key === "sold_out" ? (val ? "m.markedSold" : "m.backOnSale") : key === "active" ? (val ? "m.shown" : "m.hidden") : "saved", { name: d.name });
       if (key === "signature" && val) {   // only one signature drink
         await Promise.all(drinks.filter((x) => x.signature && x.id !== id).map((x) => saveRow("products", x.id, { signature: false }, " ")));
       }
       if (await saveRow("products", id, { [key]: val }, msg)) renderMenu(); else e.target.checked = !e.target.checked;
     }
     if (e.target.matches("[data-photo]") && e.target.files[0]) {
-      toast("Uploading photo…");
-      try { const url = await uploadPhoto(id, e.target.files[0]); if (await saveRow("products", id, { image_url: url }, "Photo updated")) renderMenu(); }
-      catch (err) { toast("Couldn't upload photo: " + err.message); }
+      toast(T("m.uploading"));
+      try { const url = await uploadPhoto(id, e.target.files[0]); if (await saveRow("products", id, { image_url: url }, T("m.photoDone"))) renderMenu(); }
+      catch (err) { toast(T("err.upload") + err.message); }
     }
   });
   $("#drinks-list").addEventListener("click", async (e) => {
@@ -556,13 +578,13 @@
       const j = i + Number(e.target.dataset.move); if (j < 0 || j >= drinks.length) return;
       [drinks[i], drinks[j]] = [drinks[j], drinks[i]];
       await Promise.all(drinks.map((x, k) => (x.sort !== (k + 1) * 10 ? saveRow("products", x.id, { sort: (k + 1) * 10 }, " ") : null)));
-      toast("Menu order saved"); renderMenu();
+      toast(T("m.orderSaved")); renderMenu();
     }
     if (e.target.matches("[data-delete]")) {
-      if (!confirm(`Delete ${drinks[i].name}? Past orders keep their record. To take it off the menu for a while, use "Hide from menu" instead.`)) return;
+      if (!confirm(T("m.confirmDelete", { name: drinks[i].name }))) return;
       const { error } = await sb.from("products").delete().eq("id", id);
-      if (error) return toast("Couldn't delete: " + error.message);
-      drinks.splice(i, 1); renderMenu(); toast("Drink deleted");
+      if (error) return toast(T("err.delete") + error.message);
+      drinks.splice(i, 1); renderMenu(); toast(T("m.drinkDeleted"));
     }
   });
   $("#add-drink-form").addEventListener("submit", async (e) => {
@@ -579,8 +601,8 @@
       const row = { id, name: f.name, price: f.price, description_en: f.description_en || null, description_ar: f.description_ar || null, image_url, sort: (drinks.length + 1) * 10 };
       const { error } = await sb.from("products").insert(row);
       if (error) throw error;
-      form.reset(); $("#add-drink").open = false; toast(`${row.name} added to the menu`); await loadMenu();
-    } catch (e2) { err.textContent = "Couldn't add the drink: " + e2.message; }
+      form.reset(); $("#add-drink").open = false; toast(T("m.drinkAdded", { name: row.name })); await loadMenu();
+    } catch (e2) { err.textContent = T("err.addDrink") + e2.message; }
     finally { btn.disabled = false; }
   });
 
@@ -596,26 +618,26 @@
     const id = tr.dataset.id, a = addonsList.find((x) => x.id === id);
     if (e.target.matches("[data-save]")) {
       const f = readFields(tr);
-      if (!f.name) return toast("Enter a name.");
-      if (!(f.price >= 0) || f.price > 99) return toast("Enter a price between RM0 and RM99.");
+      if (!f.name) return toast(T("m.errName1"));
+      if (!(f.price >= 0) || f.price > 99) return toast(T("m.errPrice99"));
       f.name_ar = f.name_ar || null;
       if (await saveRow("addons", id, f)) e.target.disabled = true;
     }
     if (e.target.matches("[data-delete]")) {
-      if (!confirm(`Delete the add-on "${a.name}"?`)) return;
+      if (!confirm(T("m.confirmDeleteAddon", { name: a.name }))) return;
       const { error } = await sb.from("addons").delete().eq("id", id);
-      if (error) return toast("Couldn't delete: " + error.message);
-      addonsList = addonsList.filter((x) => x.id !== id); renderMenu(); toast("Add-on deleted");
+      if (error) return toast(T("err.delete") + error.message);
+      addonsList = addonsList.filter((x) => x.id !== id); renderMenu(); toast(T("m.addonDeleted"));
     }
   });
   $("#add-addon-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target.elements, name = f.name.value.trim(), price = Math.round(Number(f.price.value) * 100) / 100;
-    if (!name || !(price >= 0) || price > 99) return toast("Enter an add-on name and a price between RM0 and RM99.");
+    if (!name || !(price >= 0) || price > 99) return toast(T("m.errAddon"));
     let id = slug(name), n = 2; while (addonsList.some((x) => x.id === id)) id = `${slug(name)}-${n++}`;
     const { error } = await sb.from("addons").insert({ id, name, name_ar: f.name_ar.value.trim() || null, price, sort: (addonsList.length + 1) * 10 });
-    if (error) return toast("Couldn't add: " + error.message);
-    e.target.reset(); toast(`${name} added`); loadMenu();
+    if (error) return toast(T("err.add") + error.message);
+    e.target.reset(); toast(T("m.added", { name })); loadMenu();
   });
 
   /* ---------- CSV export (opens in Excel / Google Sheets) ---------- */
@@ -628,14 +650,24 @@
   }
   $("#export-orders").addEventListener("click", () => csv("orders",
     ["Order", "Date", "Name", "Phone", "Drinks", "Free drinks", "Type", "Address", "Time", "Payment", "Receipt", "Drinks total", "Delivery", "Total", "Notes", "Status", "Team note", "Updated by"],
-    filteredOrders().map((o) => [o.code, fmt(o.created_at), o.name, phonePretty(o.phone), (o.items || []).filter((i) => !i.free).map((i) => `${i.qty}x ${i.name}${i.addons?.length ? " (+ " + i.addons.join(", ") + ")" : ""}`).join("; "),
-      o.free_drinks, o.mode_label, o.address, o.pickup_time, o.payment === "duitnow" ? "DuitNow QR" : "Cash", o.proof_path ? "Yes" : "", o.subtotal, o.fee, o.total, o.notes, LABEL[o.status], o.staff_note, o.handled_by])));
+    filteredOrders().map((o) => [o.code, fmt(o.created_at, true, "en"), o.name, phonePretty(o.phone), (o.items || []).filter((i) => !i.free).map((i) => `${i.qty}x ${i.name}${i.addons?.length ? " (+ " + i.addons.join(", ") + ")" : ""}`).join("; "),
+      o.free_drinks, o.mode_label, o.address, o.pickup_time, o.payment === "duitnow" ? "DuitNow QR" : "Cash", o.proof_path ? "Yes" : "", o.subtotal, o.fee, o.total, o.notes, TE("s." + o.status), o.staff_note, o.handled_by])));
   $("#export-customers").addEventListener("click", () => csv("customers",
     ["Name", "Phone", "Orders", "Total spent", "Free drinks", "Favourite drink", "First order", "Last order", "Latest rating", "Latest feedback"],
-    customers().map((c) => [c.name, phonePretty(c.phone), c.orders, c.spent, c.free, c.fav, fmt(c.first), fmt(c.last), c.fb?.rating || "", c.fb?.message || ""])));
+    customers().map((c) => [c.name, phonePretty(c.phone), c.orders, c.spent, c.free, c.fav, fmt(c.first, true, "en"), fmt(c.last, true, "en"), c.fb?.rating || "", c.fb?.message || ""])));
   $("#export-feedback").addEventListener("click", () => csv("feedback",
     ["Date", "Type", "Rating", "Message", "Name", "Contact", "Order", "Follow-up done"],
-    feedback.map((f) => [fmt(f.created_at), TYPE[f.type] || f.type, f.rating || "", f.message, f.name, f.contact, f.order_code, f.followed_up ? "Yes" : "No"])));
+    feedback.map((f) => [fmt(f.created_at, true, "en"), DICT.en["fb." + f.type] || f.type, f.rating || "", f.message, f.name, f.contact, f.order_code, f.followed_up ? "Yes" : "No"])));
 
-  start().catch((e) => { show("v-login"); $("#login-error").textContent = "Couldn't reach the database: " + e.message; });
+  let menuLoaded = false;
+  $$("[data-st-lang]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.stLang === lang) return;
+    lang = b.dataset.stLang;
+    try { localStorage.setItem("cmc-staff-lang", lang); } catch { /* private mode */ }
+    applyStatic(); setLive(liveState); updateSoundBtn();
+    if (!$("#v-app").hidden) { renderAll(); refreshAlertsBtn(); if (menuLoaded) renderMenu(); }
+  }));
+  setLive(liveState); updateSoundBtn();
+
+  start().catch((e) => { show("v-login"); $("#login-error").textContent = T("err.db") + e.message; });
 })();

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,18 +13,25 @@
   <meta name="apple-mobile-web-app-title" content="CMC Staff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612040657">
-  <link rel="stylesheet" href="staff.css?v=202612040657">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=202612111739">
+  <link rel="stylesheet" href="staff.css?v=202612111739">
+  <script>try { if (localStorage.getItem("cmc-staff-lang") === "ar") { document.documentElement.lang = "ar"; document.documentElement.dir = "rtl"; } } catch (e) {}</script>
 </head>
 <body class="staff">
   <header class="st-top">
     <div class="st-wrap st-top-inner">
-      <a href="index.html" class="st-brand"><img src="assets/img/mark-cream.png" alt="Coffee Make Cozy" width="96" height="42"><span>Staff</span></a>
-      <div class="st-user" id="st-user" hidden>
-        <span id="st-email"></span>
-        <button type="button" class="st-link" id="st-changepw">Change password</button>
-        <button type="button" class="st-link" id="st-signout">Sign out</button>
+      <a href="index.html" class="st-brand"><img src="assets/img/mark-cream.png" alt="Coffee Make Cozy" width="96" height="42"><span data-s="staff">Staff</span></a>
+      <div class="st-top-right">
+        <div class="st-user" id="st-user" hidden>
+          <span id="st-email" dir="ltr"></span>
+          <button type="button" class="st-link" id="st-changepw" data-s="changePw">Change password</button>
+          <button type="button" class="st-link" id="st-signout" data-s="signOut">Sign out</button>
+        </div>
+        <div class="lang" role="group" aria-label="Language / اللغة">
+          <button type="button" data-st-lang="en" lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-st-lang="ar" lang="ar" aria-pressed="false">عربي</button>
+        </div>
       </div>
     </div>
   </header>
@@ -32,38 +39,38 @@
   <main class="st-wrap">
     <!-- Not set up yet -->
     <section class="st-card st-center" id="v-off" hidden>
-      <h1>Dashboard not connected yet</h1>
-      <p>Add the Supabase details to <code>config.js</code> to switch on orders, payment proofs and feedback. The steps are in <code>supabase/SETUP.md</code>.</p>
+      <h1 data-s="off.h">Dashboard not connected yet</h1>
+      <p data-s="off.p">Add the Supabase details to config.js to switch on orders, payment proofs and feedback. The steps are in supabase/SETUP.md.</p>
     </section>
 
     <!-- Sign in -->
     <section class="st-card st-center" id="v-login" hidden>
-      <h1>Staff sign in</h1>
+      <h1 data-s="login.h">Staff sign in</h1>
       <form id="login-form" class="st-form" novalidate>
-        <label>Email<input name="email" type="email" autocomplete="username" required></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        <label><span data-s="email">Email</span><input name="email" type="email" autocomplete="username" dir="ltr" required></label>
+        <label><span data-s="password">Password</span><input name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
+        <button type="submit" class="btn btn-primary btn-block" data-s="signIn">Sign in</button>
         <p class="form-error" id="login-error" role="alert"></p>
-        <button type="button" class="st-link" id="forgot">Forgot password?</button>
+        <button type="button" class="st-link" id="forgot" data-s="forgot">Forgot password?</button>
       </form>
     </section>
 
     <!-- Set a new password (from the email link) -->
     <section class="st-card st-center" id="v-reset" hidden>
-      <h1>Set a new password</h1>
-      <p class="st-hint">Choose a password only you know, at least 8 characters.</p>
+      <h1 data-s="reset.h">Set a new password</h1>
+      <p class="st-hint" data-s="reset.hint">Choose a password only you know, at least 8 characters.</p>
       <form id="reset-form" class="st-form" novalidate>
-        <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-        <button type="submit" class="btn btn-primary btn-block">Save password</button>
+        <label><span data-s="newPw">New password</span><input name="password" type="password" autocomplete="new-password" minlength="8" dir="ltr" required></label>
+        <button type="submit" class="btn btn-primary btn-block" data-s="savePw">Save password</button>
         <p class="form-error" id="reset-error" role="alert"></p>
-        <button type="button" class="st-link" id="reset-cancel" hidden>Cancel</button>
+        <button type="button" class="st-link" id="reset-cancel" data-s="cancel" hidden>Cancel</button>
       </form>
     </section>
 
     <!-- Signed in but not on the team list -->
     <section class="st-card st-center" id="v-denied" hidden>
-      <h1>No access</h1>
-      <p>This account isn't on the CMC team list. Ask the owner to add your email in Supabase (see <code>supabase/SETUP.md</code>).</p>
+      <h1 data-s="denied.h">No access</h1>
+      <p data-s="denied.p">This account isn't on the CMC team list. Ask the owner to add your email in Supabase (see supabase/SETUP.md).</p>
     </section>
 
     <!-- Dashboard -->
@@ -78,67 +85,67 @@
       <p class="st-alert-tip" id="st-alert-tip" hidden></p>
       <div class="st-stats" id="st-stats"></div>
       <nav class="st-tabs" role="tablist">
-        <button type="button" role="tab" data-tab="orders" aria-selected="true">Orders <span class="st-count" id="c-new"></span></button>
-        <button type="button" role="tab" data-tab="customers" aria-selected="false">Customers</button>
-        <button type="button" role="tab" data-tab="feedback" aria-selected="false">Feedback <span class="st-count" id="c-fb"></span></button>
-        <button type="button" role="tab" data-tab="menu" aria-selected="false">Menu</button>
+        <button type="button" role="tab" data-tab="orders" aria-selected="true"><span data-s="tab.orders">Orders</span> <span class="st-count" id="c-new"></span></button>
+        <button type="button" role="tab" data-tab="customers" aria-selected="false" data-s="tab.customers">Customers</button>
+        <button type="button" role="tab" data-tab="feedback" aria-selected="false"><span data-s="tab.feedback">Feedback</span> <span class="st-count" id="c-fb"></span></button>
+        <button type="button" role="tab" data-tab="menu" aria-selected="false" data-s="tab.menu">Menu</button>
       </nav>
 
       <div class="st-panel" id="p-orders">
         <div class="st-filters">
           <div class="st-chips" id="f-status">
-            <button type="button" data-v="active" aria-pressed="true">Active</button>
-            <button type="button" data-v="new" aria-pressed="false">New</button>
-            <button type="button" data-v="confirmed" aria-pressed="false">Confirmed</button>
-            <button type="button" data-v="ready" aria-pressed="false">Ready</button>
-            <button type="button" data-v="done" aria-pressed="false">Done</button>
-            <button type="button" data-v="cancelled" aria-pressed="false">Cancelled</button>
-            <button type="button" data-v="all" aria-pressed="false">All</button>
+            <button type="button" data-v="active" aria-pressed="true" data-s="f.active">Active</button>
+            <button type="button" data-v="new" aria-pressed="false" data-s="s.new">New</button>
+            <button type="button" data-v="confirmed" aria-pressed="false" data-s="s.confirmed">Confirmed</button>
+            <button type="button" data-v="ready" aria-pressed="false" data-s="s.ready">Ready</button>
+            <button type="button" data-v="done" aria-pressed="false" data-s="s.done">Done</button>
+            <button type="button" data-v="cancelled" aria-pressed="false" data-s="s.cancelled">Cancelled</button>
+            <button type="button" data-v="all" aria-pressed="false" data-s="f.all">All</button>
           </div>
-          <select id="f-range" aria-label="Date range">
-            <option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="all" selected>All time</option>
+          <select id="f-range" aria-label="Date range" data-s-aria="r.label">
+            <option value="today" data-s="r.today">Today</option><option value="7" data-s="r.7">Last 7 days</option><option value="30" data-s="r.30">Last 30 days</option><option value="all" selected data-s="r.all">All time</option>
           </select>
-          <input id="f-search" type="search" placeholder="Search name, phone or order number" aria-label="Search orders">
-          <button type="button" class="btn btn-ghost st-small" id="export-orders">Export orders (CSV)</button>
+          <input id="f-search" type="search" placeholder="Search name, phone or order number" aria-label="Search orders" data-s-ph="ph.orders" data-s-aria="ph.orders">
+          <button type="button" class="btn btn-ghost st-small" id="export-orders" data-s="exp.orders">Export orders (CSV)</button>
         </div>
         <div class="st-list" id="orders-list"></div>
       </div>
 
       <div class="st-panel" id="p-customers" hidden>
         <div class="st-filters">
-          <input id="c-search" type="search" placeholder="Search name or phone" aria-label="Search customers">
-          <button type="button" class="btn btn-ghost st-small" id="export-customers">Export customers (CSV)</button>
+          <input id="c-search" type="search" placeholder="Search name or phone" aria-label="Search customers" data-s-ph="ph.customers" data-s-aria="ph.customers">
+          <button type="button" class="btn btn-ghost st-small" id="export-customers" data-s="exp.customers">Export customers (CSV)</button>
         </div>
         <div class="st-table-wrap"><table class="st-table" id="customers-table"></table></div>
       </div>
 
       <div class="st-panel" id="p-menu" hidden>
-        <p class="st-menu-off" id="menu-off" hidden>The menu manager needs a one-time database update. Follow the steps Claude gave you (run <code>supabase/menu.sql</code> in the Supabase SQL Editor), then refresh this page.</p>
+        <p class="st-menu-off" id="menu-off" data-s="m.off" hidden>The menu manager needs a one-time database update. Follow the steps Claude gave you (run supabase/menu.sql in the Supabase SQL Editor), then refresh this page.</p>
         <div id="menu-on">
           <div class="st-menu-head">
-            <h2>Drinks</h2>
-            <p>Changes appear on the website straight away. <b>Sold out</b> keeps the drink visible but stops orders. <b>Hide</b> removes it from the menu.</p>
+            <h2 data-s="m.drinks">Drinks</h2>
+            <p data-s-html="m.help">Changes appear on the website straight away. <b>Sold out</b> keeps the drink visible but stops orders. <b>Hide</b> removes it from the menu.</p>
           </div>
           <div class="st-list" id="drinks-list"></div>
           <details class="st-card st-add" id="add-drink">
-            <summary>+ Add a new drink</summary>
+            <summary data-s="m.addDrink">+ Add a new drink</summary>
             <form id="add-drink-form" class="st-form st-form-grid" novalidate>
-              <label>Name (English)<input name="name" required maxlength="60" placeholder="Iced Matcha Latte"></label>
-              <label>Price (RM)<input name="price" type="number" inputmode="decimal" min="0" max="999" step="0.10" required placeholder="9.00"></label>
-              <label class="span2">Description (English)<input name="description_en" maxlength="300" placeholder="Matcha whisked with cold milk over ice."></label>
-              <label class="span2">Description (Arabic, optional)<input name="description_ar" maxlength="300" dir="rtl" lang="ar"></label>
-              <label class="span2">Photo (optional)<input name="photo" type="file" accept="image/*"></label>
-              <button type="submit" class="btn btn-primary">Add drink</button>
+              <label><span data-s="m.nameEn">Name (English)</span><input name="name" required maxlength="60" placeholder="Iced Matcha Latte" dir="ltr"></label>
+              <label><span data-s="m.price">Price (RM)</span><input name="price" type="number" inputmode="decimal" min="0" max="999" step="0.10" required placeholder="9.00"></label>
+              <label class="span2"><span data-s="m.descEn">Description (English)</span><input name="description_en" maxlength="300" placeholder="Matcha whisked with cold milk over ice." dir="ltr"></label>
+              <label class="span2"><span data-s="m.descArOpt">Description (Arabic, optional)</span><input name="description_ar" maxlength="300" dir="rtl" lang="ar"></label>
+              <label class="span2"><span data-s="m.photoOpt">Photo (optional)</span><input name="photo" type="file" accept="image/*"></label>
+              <button type="submit" class="btn btn-primary" data-s="m.addBtn">Add drink</button>
               <p class="form-error" id="add-drink-error" role="alert"></p>
             </form>
           </details>
-          <div class="st-menu-head"><h2>Add-ons</h2></div>
+          <div class="st-menu-head"><h2 data-s="m.addons">Add-ons</h2></div>
           <div class="st-table-wrap"><table class="st-table st-addons" id="addons-table"></table></div>
           <form id="add-addon-form" class="st-addon-new" novalidate>
-            <input name="name" placeholder="New add-on (e.g. Whipped cream)" maxlength="40" required aria-label="Add-on name">
-            <input name="name_ar" placeholder="Arabic name (optional)" maxlength="60" dir="rtl" lang="ar" aria-label="Arabic name">
-            <input name="price" type="number" inputmode="decimal" min="0" max="99" step="0.10" placeholder="RM" required aria-label="Price">
-            <button type="submit" class="btn btn-ghost st-small">Add add-on</button>
+            <input name="name" placeholder="New add-on (e.g. Whipped cream)" maxlength="40" required aria-label="Add-on name" dir="ltr" data-s-ph="m.newAddon" data-s-aria="m.newAddon">
+            <input name="name_ar" placeholder="Arabic name (optional)" maxlength="60" dir="rtl" lang="ar" aria-label="Arabic name" data-s-ph="m.arNameOpt" data-s-aria="m.arNameOpt">
+            <input name="price" type="number" inputmode="decimal" min="0" max="99" step="0.10" placeholder="RM" required aria-label="Price" data-s-aria="m.price">
+            <button type="submit" class="btn btn-ghost st-small" data-s="m.addAddon">Add add-on</button>
           </form>
         </div>
       </div>
@@ -146,10 +153,10 @@
       <div class="st-panel" id="p-feedback" hidden>
         <div class="st-filters">
           <div class="st-chips" id="fb-filter">
-            <button type="button" data-v="open" aria-pressed="true">Needs follow-up</button>
-            <button type="button" data-v="all" aria-pressed="false">All</button>
+            <button type="button" data-v="open" aria-pressed="true" data-s="fb.open">Needs follow-up</button>
+            <button type="button" data-v="all" aria-pressed="false" data-s="f.all">All</button>
           </div>
-          <button type="button" class="btn btn-ghost st-small" id="export-feedback">Export feedback (CSV)</button>
+          <button type="button" class="btn btn-ghost st-small" id="export-feedback" data-s="exp.feedback">Export feedback (CSV)</button>
         </div>
         <div class="st-list" id="feedback-list"></div>
       </div>
@@ -158,15 +165,16 @@
 
   <dialog class="st-modal" id="proof-modal">
     <div class="st-modal-body">
-      <button type="button" class="icon-btn" data-close aria-label="Close">×</button>
-      <img id="proof-img" alt="Payment screenshot">
-      <a id="proof-open" href="#" target="_blank" rel="noopener" class="st-link">Open full size</a>
+      <button type="button" class="icon-btn" data-close aria-label="Close" data-s-aria="close">×</button>
+      <img id="proof-img" alt="Payment screenshot" data-s-alt="proofAlt">
+      <a id="proof-open" href="#" target="_blank" rel="noopener" class="st-link" data-s="openFull">Open full size</a>
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=202612040657"></script>
-  <script src="backend.js?v=202612040657"></script>
-  <script src="staff.js?v=202612040657"></script>
+  <script src="config.js?v=202612111739"></script>
+  <script src="backend.js?v=202612111739"></script>
+  <script src="staff-i18n.js?v=202612111739"></script>
+  <script src="staff.js?v=202612111739"></script>
 </body>
 </html>
