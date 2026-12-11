@@ -42,11 +42,11 @@
 
   const DRINKS = [
     { id: "buttercreme", name: "Iced Buttercreme Latte", price: 6, img: "assets/img/buttercreme-cup.jpg", signature: true,
-      desc: { en: "Creamy and buttery with a gentle touch of espresso. Smooth, not bitter, so even non-coffee lovers enjoy it.", ar: "كريمي بنكهة الزبدة مع لمسة خفيفة من الإسبريسو. ناعمٌ وغير مُرّ، يحبّه حتى من لا يشربون القهوة عادةً." } },
+      desc: { en: "Creamy and buttery with a gentle touch of espresso. Smooth, not bitter, so even non-coffee lovers enjoy it.", ar: "كريمي بنكهة الزبدة مع لمسة خفيفة من الإسبريسو. ناعم وغير مُرّ، يحبّه حتى من لا يشربون القهوة عادةً." } },
     { id: "caramel", name: "Iced Caramel Latte", price: 7, img: "assets/img/caramel-latte.jpg",
       desc: { en: "Espresso, milk and rich caramel over ice.", ar: "إسبريسو وحليب وكراميل غني فوق الثلج." } },
     { id: "spanish", name: "Iced Spanish Latte", price: 7, img: "assets/img/spanish-latte.jpg",
-      desc: { en: "Espresso with sweetened condensed milk. Sweet and smooth.", ar: "إسبريسو مع الحليب المكثّف المحلّى. حلوٌ وناعم." } },
+      desc: { en: "Espresso with sweetened condensed milk. Sweet and smooth.", ar: "إسبريسو مع الحليب المكثّف المحلّى. حلو وناعم." } },
     { id: "honey-cinnamon", name: "Iced Honey Cinnamon Latte", price: 10, img: "assets/img/honey-cinnamon-latte.jpg",
       desc: { en: "A honey drizzle and a dusting of cinnamon on soft foam.", ar: "رشّة من العسل وقليل من القرفة فوق رغوة ناعمة." } },
     { id: "dirty", name: "Iced Dirty Latte", price: 10, img: "assets/img/dirty-latte.jpg",

@@ -309,7 +309,7 @@
     const track = `${SITE}/track.html?code=${o.code}`;
     const delivery = o.mode !== "pickup";
     if (o.lang === "ar") return {
-      confirmed: `مرحبًا ${o.name}، تم تأكيد طلبك ${o.code} ونحن نحضّره الآن ☕\nتابع حالة طلبك: ${track}`,
+      confirmed: `مرحبًا ${o.name}، أُكِّد طلبك ${o.code}، ونحن نحضّره الآن ☕\nتابع حالة طلبك: ${track}`,
       ready: delivery ? `مرحبًا ${o.name}، طلبك ${o.code} جاهز وفي الطريق إليك 🚚☕` : `مرحبًا ${o.name}، طلبك ${o.code} جاهز للاستلام من محلّة زيد بن حارثة ☕`,
       cancelled: `مرحبًا ${o.name}، نعتذر، فقد أُلغي طلبك ${o.code}. السبب: `,
     }[o.status];

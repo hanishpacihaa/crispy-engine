@@ -32,7 +32,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
     cancelled: "Your order was cancelled. Message us on WhatsApp if you have any questions.",
   },
   ar: {
-    confirmed: "تم تأكيد طلبك ونحن نحضّره الآن.",
+    confirmed: "أُكِّد طلبك، ونحن نحضّره الآن.",
     ready: "مشروباتك جاهزة للاستلام من محلّة زيد بن حارثة. ☕",
     readyDelivery: "مشروباتك جاهزة وفي الطريق إليك. ☕",
     done: "اكتمل الطلب. استمتع بقهوتك!",
