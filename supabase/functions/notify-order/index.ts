@@ -69,29 +69,40 @@ Deno.serve(async (req) => {
       const { data: newFeedback } = await admin.from("feedback").update({ staff_alerted: true })
         .eq("staff_alerted", false).gt("created_at", since)
         .select("type, rating, message, name");
-      const alerts: { title: string; body: string; tag: string }[] = [];
+      type Msg = { title: string; body: string; tag: string };
+      const alerts: { en: Msg; ar: Msg }[] = [];
+      const money = (n: number) => "RM" + Number(n).toFixed(2).replace(/\.00$/, "");
+      const drinksAr = (n: number) => (n === 1 ? "مشروب واحد" : n === 2 ? "مشروبان" : n <= 10 ? `${n} مشروبات` : `${n} مشروبًا`);
+      const timeAr = (p: string) => p.replace(/^SCHEDULED for today/, "مجدول لليوم").replace(/^Tonight/, "الليلة").replace(/^Today/, "اليوم")
+        .replace(/^Tomorrow/, "غدًا").replace(/As soon as possible/, "في أقرب وقت ممكن").replace(/, /, "، ")
+        .replace(/(\d)\s?am\b/g, "$1 ص").replace(/(\d)\s?pm\b/g, "$1 م");
       for (const o of newOrders ?? []) {
         const drinks = o.drink_count + (o.free_drinks ? ` + ${o.free_drinks} free` : "");
         alerts.push({
-          title: `🛎️ New order ${o.code}`,
-          body: `${o.name} · ${drinks} drink${o.drink_count + o.free_drinks > 1 ? "s" : ""} · RM${Number(o.total).toFixed(2).replace(/\.00$/, "")} · ${o.mode === "pickup" ? "Pickup" : "Delivery"}${o.pickup_time ? " · " + o.pickup_time : ""}${o.payment === "duitnow" ? " · DuitNow" : ""}`,
-          tag: o.code,
+          en: {
+            title: `🛎️ New order ${o.code}`,
+            body: `${o.name} · ${drinks} drink${o.drink_count + o.free_drinks > 1 ? "s" : ""} · ${money(o.total)} · ${o.mode === "pickup" ? "Pickup" : "Delivery"}${o.pickup_time ? " · " + o.pickup_time : ""}${o.payment === "duitnow" ? " · DuitNow" : ""}`,
+            tag: o.code,
+          },
+          ar: {
+            title: `🛎️ طلب جديد ${o.code}`,
+            body: `${o.name} · ${drinksAr(o.drink_count)}${o.free_drinks ? ` + ${o.free_drinks} مجانًا` : ""} · ${money(o.total)} · ${o.mode === "pickup" ? "استلام" : "توصيل"}${o.pickup_time ? " · " + timeAr(o.pickup_time) : ""}${o.payment === "duitnow" ? " · DuitNow" : " · نقدًا"}`,
+            tag: o.code,
+          },
         });
       }
       for (const f of newFeedback ?? []) {
-        alerts.push({
-          title: `💬 New feedback${f.rating ? " " + "★".repeat(f.rating) : ""}`,
-          body: `${f.name ? f.name + ": " : ""}${String(f.message).slice(0, 120)}`,
-          tag: "feedback-" + Date.now(),
-        });
+        const stars = f.rating ? " " + "★".repeat(f.rating) : "", tag = "feedback-" + Date.now();
+        const text = `${f.name ? f.name + ": " : ""}${String(f.message).slice(0, 120)}`;
+        alerts.push({ en: { title: `💬 New feedback${stars}`, body: text, tag }, ar: { title: `💬 ملاحظة جديدة${stars}`, body: text, tag } });
       }
       if (!alerts.length) return json({ sent: 0 });
       const { data: staffSubs } = await admin.from("staff_push_subscriptions").select("*");
       webpush.setVapidDetails(cfg.subject, cfg.public_key, cfg.private_key);
       let sent = 0;
       for (const a of alerts) {
-        const payload = JSON.stringify({ ...a, url: `${SITE}/staff.html` });
         for (const s of staffSubs ?? []) {
+          const payload = JSON.stringify({ ...(s.lang === "ar" ? a.ar : a.en), url: `${SITE}/staff.html` });
           try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 1800, urgency: "high" }); sent++; }
           catch (e) {
             const code = (e as { statusCode?: number }).statusCode;

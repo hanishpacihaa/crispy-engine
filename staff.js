@@ -218,6 +218,13 @@
     const reg = await navigator.serviceWorker.getRegistration("sw.js") || await navigator.serviceWorker.getRegistration();
     return reg ? reg.pushManager.getSubscription() : null;
   }
+  // Saves this phone for alerts, in the dashboard's language. Falls back if the
+  // database hasn't had the Arabic-alerts update yet.
+  async function saveStaffPush(sub) {
+    const res = await sb.rpc("save_staff_push", { p_sub: sub.toJSON(), p_lang: lang });
+    if (res.error && /save_staff_push|function|schema cache/i.test(res.error.message)) return sb.rpc("save_staff_push", { p_sub: sub.toJSON() });
+    return res;
+  }
   async function refreshAlertsBtn() {
     alertTip.hidden = true;
     if (IOS && !STANDALONE) {
@@ -248,7 +255,7 @@
       const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
       const key = await B.pushPublicKey();
       const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
-      const { data: ok, error } = await sb.rpc("save_staff_push", { p_sub: sub.toJSON() });
+      const { data: ok, error } = await saveStaffPush(sub);
       if (error || !ok) throw new Error(error ? error.message : T("al.saveFail"));
       localStorage.setItem("cmc-staff-alerts", "on");
       toast(T("al.onDone"));
@@ -660,12 +667,19 @@
     feedback.map((f) => [fmt(f.created_at, true, "en"), DICT.en["fb." + f.type] || f.type, f.rating || "", f.message, f.name, f.contact, f.order_code, f.followed_up ? "Yes" : "No"])));
 
   let menuLoaded = false;
+  // If alerts are on, switch this phone's alerts to the new language too.
+  async function relangAlerts() {
+    try {
+      if (localStorage.getItem("cmc-staff-alerts") !== "on" || Notification.permission !== "granted") return;
+      const sub = await currentSub(); if (sub) await saveStaffPush(sub);
+    } catch { /* alerts are optional */ }
+  }
   $$("[data-st-lang]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.stLang === lang) return;
     lang = b.dataset.stLang;
     try { localStorage.setItem("cmc-staff-lang", lang); } catch { /* private mode */ }
     applyStatic(); setLive(liveState); updateSoundBtn();
-    if (!$("#v-app").hidden) { renderAll(); refreshAlertsBtn(); if (menuLoaded) renderMenu(); }
+    if (!$("#v-app").hidden) { renderAll(); refreshAlertsBtn(); if (menuLoaded) renderMenu(); relangAlerts(); }
   }));
   setLive(liveState); updateSoundBtn();
 
