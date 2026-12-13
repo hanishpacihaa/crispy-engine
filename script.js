@@ -502,7 +502,7 @@
   const openCart = () => { renderCart(); buildTimes(); drawer.showModal(); };
   $("#cart-open").addEventListener("click", openCart);
   $("#fab").addEventListener("click", openCart);
-  $$("[data-open-cart]").forEach((b) => b.addEventListener("click", openCart));
+  $$("[data-open-cart]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); openCart(); }));
   drawer.addEventListener("click", (e) => { if (e.target === drawer || e.target.closest("[data-close]")) drawer.close(); });
 
   /* ---------- Checkout ---------- */
